@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-11-28 (04:55)
+**Last updated:** 2026-12-01 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -287,7 +287,6 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
 - Water tank probe is live (2026-11-20, config PR #17); per-zone flow rates re-measured with it (config PRs #20/#21, 2026-11-22).
   The ESPHome `eyegas` entry is the LPG gas bridge: do not delete it.
-- Home Energy Plan: phone layout done 2026-11-23; waiting on Jacques to say if any chip label is still cut off on his phone.
 - Config PR #23 (irrigation run logger fix: wrong tank sensor id) is open, from the garden project; waiting on Jacques to merge.
 - DHCP reservations for the bulbs and switches (plus the Mika baby monitor plug at .150): list at `tuya-local/dhcp-reservations.md` in the project files, for Jacques to add in the Deco app.
   The Tuya IoT Core free plan needs renewing every few months (error 28841002 means expired; renewed 2026-11-10). Since about
@@ -316,6 +315,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-01: Home Energy Plan thread closed by Jacques (open item removed).
 - 2026-11-28: Comfee aircon: 9000 BTU unit chosen for the JDK study; ESP32 parts list given.
 - 2026-11-27: Main Bedroom switch backlight flash looked into (switch firmware, not HA).
 - 2026-11-25: Gas sensor found silent since 2026-11-20 (battery drained in 6 days; check at the tank, possible warranty claim).
