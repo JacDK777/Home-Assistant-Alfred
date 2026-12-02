@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-01 (04:55)
+**Last updated:** 2026-12-02 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -52,6 +52,8 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   `powercalc.yaml` (PR #24, needs the Powercalc integration from the Marketplace): estimated watts per room from on/off states
   (`sensor.<room>_estimated_power`; typical values, not measured). `oven_energy.yaml` (PR #25): real oven kWh worked out from
   `sensor.oven_mains_1_power` (the CBI switch's own energy counter undercounts), `sensor.oven_energy_today` / `_month`.
+  `irrigation_reminders.yaml` (PR #28, garden project): Sunday irrigation-plan reminder and 6-weekly lawn feeding reminder
+  on Jacques's phone. PR #23 (merged 2026-12-01) fixed the run logger's tank sensor id.
 - Contents: `configuration.yaml`, `blueprints/`, `esphome/` (empty), `www/community/` (HACS frontend
   cards: button-card, mushroom, template-entity-row, tv-card, flex-horseshoe, atomic-calendar-revive,
   HTML Jinja2 template card).
@@ -169,7 +171,8 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   unit's USB port (ESP32 WROOM DevKit, 4-channel 3.3V↔5V level shifter, USB-A plug; Jacques buys from Micro Robotics or
   ISP Home). Claude sends the wiring and ESPHome config once the parts arrive. As of 2026-11-27 it's a planned purchase: a
   9000 BTU Comfee inverter for the JDK study (13 m², Bedroom 3 on the plan), about R5,499 at Takealot plus install; ESP32 parts
-  about R200 (plus Dupont jumpers; soldering needed for the level shifter).
+  about R200 (plus Dupont jumpers; soldering needed for the level shifter). Parts (with spares) ordered from Micro Robotics on
+  2026-12-01.
 - **TCL TVs (3)** via Chromecast/DLNA: Living Room TCL TV at 192.168.68.101, Bedroom TV at 192.168.68.167. Cast can turn
   them off but not on (they drop off Wi-Fi in standby). **Android TV Remote** integration is now added for both
   (`remote.living_room_tcl_tv` / `media_player.living_room_tcl_tv_2`, `remote.bedroom_tv` / `media_player.bedroom_tv`).
@@ -287,7 +290,8 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
 - Water tank probe is live (2026-11-20, config PR #17); per-zone flow rates re-measured with it (config PRs #20/#21, 2026-11-22).
   The ESPHome `eyegas` entry is the LPG gas bridge: do not delete it.
-- Config PR #23 (irrigation run logger fix: wrong tank sensor id) is open, from the garden project; waiting on Jacques to merge.
+- Chandelier (Great Room, 6 bulbs): on 2026-12-01 four bulbs stayed dark even at 100% while all six reported on and online.
+  Likely failed LEDs or entities linked to bulbs in another fitting; waiting on Jacques's check (thread open).
 - DHCP reservations for the bulbs and switches (plus the Mika baby monitor plug at .150): list at `tuya-local/dhcp-reservations.md` in the project files, for Jacques to add in the Deco app.
   The Tuya IoT Core free plan needs renewing every few months (error 28841002 means expired; renewed 2026-11-10). Since about
   2026-11-21 the watchdog's re-pairing fails with error 1108 ("uri path invalid"): renew or check the IoT project.
@@ -315,6 +319,8 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-02: Config PRs #23 (irrigation logger fix) and #28 (garden reminders) merged; chandelier bulbs dark (open); ESP32 aircon parts ordered.
+- 2026-12-01: Garden reminders (`packages/irrigation_reminders.yaml`): Sunday 17:30 phone reminder to pick the week's irrigation plan, repeating until set (`input_button.irrigation_confirm_week_plan` / "Keep current plan"); lawn fertilise reminder 6 weeks after `input_datetime.lawn_last_fertilised`, repeating every 3 days until logged.
 - 2026-12-01: Home Energy Plan thread closed by Jacques (open item removed).
 - 2026-11-28: Comfee aircon: 9000 BTU unit chosen for the JDK study; ESP32 parts list given.
 - 2026-11-27: Main Bedroom switch backlight flash looked into (switch firmware, not HA).
