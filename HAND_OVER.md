@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-02 (04:55)
+**Last updated:** 2026-12-04 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -285,6 +285,8 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   came right after Home Assistant restarted itself following a config merge (Git pull restarts HA). Bulbs come back after power
   returns, but the wall switches, Ginny and similar devices lock up and need a power cycle. All switches and bulbs were back on
   2026-11-22 20:39. Proposed: apply config merges with a restart at 3 AM instead of straight away, and test it; waiting on Jacques's go.
+  Another house-wide blip at about 23:11 on 2026-12-03 (all Tuya devices unreachable for about a minute; Great Room bulbs missed
+  the off command; Living Room DL 2 stayed offline). Check the Deco logs for a reboot or channel change at that time.
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
@@ -319,6 +321,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-04: Wi-Fi blip on 2026-12-03 23:11 noted under Wi-Fi drop-outs.
 - 2026-12-02: Config PRs #23 (irrigation logger fix) and #28 (garden reminders) merged; chandelier bulbs dark (open); ESP32 aircon parts ordered.
 - 2026-12-01: Garden reminders (`packages/irrigation_reminders.yaml`): Sunday 17:30 phone reminder to pick the week's irrigation plan, repeating until set (`input_button.irrigation_confirm_week_plan` / "Keep current plan"); lawn fertilise reminder 6 weeks after `input_datetime.lawn_last_fertilised`, repeating every 3 days until logged.
 - 2026-12-01: Home Energy Plan thread closed by Jacques (open item removed).
