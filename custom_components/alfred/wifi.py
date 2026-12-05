@@ -203,7 +203,10 @@ def analyse_history(
                 drops.append(
                     {
                         "entity_id": entity_id,
-                        "name": labels.get(entity_id, state.name),
+                        # Recorder states (LazyState) can't give .name.
+                        "name": labels.get(entity_id)
+                        or state.attributes.get("friendly_name")
+                        or entity_id,
                         "kind": state.attributes.get("device_type", "client"),
                         "time": state.last_changed,
                         "back": back,

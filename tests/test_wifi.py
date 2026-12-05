@@ -5,6 +5,7 @@ import os
 from typing import Any
 from unittest.mock import patch
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 
 from homeassistant.config_entries import ConfigEntryState
@@ -13,7 +14,15 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .test_admin import _api, _call
-from custom_components.alfred.wifi import analyse_history, client_labels
+from custom_components.alfred.wifi import _async_history, analyse_history, client_labels
+
+
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(
+    recorder_db_url: str, enable_custom_integrations: None
+) -> None:
+    """Load custom_components/, preparing the recorder database before hass."""
+
 
 NOW = datetime(2026, 12, 5, 18, 0, tzinfo=dt_util.UTC)
 
@@ -245,3 +254,25 @@ async def test_client_labels(hass: HomeAssistant) -> None:
         trackers["wlan0"]: "Switch 1 Wi-Fi",
         trackers["gateway"]: "Gateway Wi-Fi",
     }
+
+
+async def test_analyse_recorded_history(
+    recorder_mock: Any, hass: HomeAssistant
+) -> None:
+    """History read back from the recorder (LazyState objects) can be analysed."""
+    from pytest_homeassistant_custom_component.components.recorder.common import (
+        async_wait_recording_done,
+    )
+
+    start = dt_util.utcnow() - timedelta(minutes=1)
+    entity_id = "device_tracker.lwip0"
+    attrs = {"device_type": "client", "friendly_name": "lwip0"}
+    for state in ("home", "not_home", "home"):
+        hass.states.async_set(entity_id, state, attrs)
+        await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+
+    history = await _async_history(hass, [entity_id], start)
+    result = analyse_history(history, dt_util.utcnow(), {})
+    assert result["total_drops"] == 1
+    assert result["devices_with_most_short_drops"][0]["name"] == "lwip0"
