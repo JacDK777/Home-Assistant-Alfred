@@ -8,6 +8,7 @@
     "config",
     "intent",
     "lovelace",
+    "recorder",
     "script",
     "system_log"
   ],
@@ -19,5 +20,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/jacdk777/home-assistant-alfred/issues",
   "requirements": ["anthropic>=0.125.0"],
-  "version": "0.18.2"
+  "version": "0.19.0"
 }

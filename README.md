@@ -106,6 +106,13 @@ Assistant**, also select **Alfred admin**. Alfred can then:
 - add a device from your Smart Life account to Tuya Local, optionally in place of a
   dead one so the new device keeps the old one's entity IDs, names and area ("I
   replaced Kitchen DL 1, add the new bulb in its place")
+- diagnose Wi-Fi drop-outs on a TP-Link Deco mesh ("Why did the Wi-Fi drop last
+  night?"). This needs the [TP-Link Deco](https://github.com/amosyuen/ha-tplink-deco)
+  integration from the Marketplace, signed in with the Deco **owner** account (give the
+  Deco app a separate manager account, because the owner login logs the app out).
+  Alfred then sees each Deco's status, backhaul and signal, groups devices that dropped
+  off together, tells real drops apart from Home Assistant restarting, and reads the
+  relevant lines of the Deco's own system log. The log copy is deleted after reading.
 - report bugs in Alfred as GitHub issues, with Alfred's recent log entries attached,
   if you add a GitHub token in the options. Use a fine-grained token limited to this
   repository with **Issues: read and write**. Issues are public.

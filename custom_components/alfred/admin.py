@@ -5,8 +5,8 @@ scripts and scenes, run any Home Assistant action, create, edit and delete
 dashboards,
 look up and rename entities and devices, add, download and update Marketplace
 (HACS) repositories, list the Bluetooth devices Home Assistant hears,
-manage dashboard resources, check, fix and add Tuya Local devices and file
-GitHub issues.
+manage dashboard resources, check, fix and add Tuya Local devices, diagnose
+Wi-Fi drop-outs from a TP-Link Deco mesh and file GitHub issues.
 They are only offered to Home Assistant administrators.
 """
 
@@ -1958,6 +1958,39 @@ class SetWatchdogFeedTool(AdminTool):
         return {"success": True, "switch": args["switch"], "entities": args["entities"]}
 
 
+class GetWifiReportTool(AdminTool):
+    """Diagnose Wi-Fi drop-outs from the TP-Link Deco mesh."""
+
+    name = "get_wifi_report"
+    description = (
+        "Diagnose Wi-Fi drop-outs using the TP-Link Deco mesh. Returns each Deco "
+        "node (online, internet, wired or wireless backhaul, signal, firmware, "
+        "CPU/memory and client count), incidents where several devices dropped "
+        "off the Wi-Fi within two minutes of each other (which Deco and band "
+        "they were on and how long they were gone), devices that drop on their "
+        "own most often, times the Deco integration had no data (usually Home "
+        "Assistant restarting, which is not a Wi-Fi drop), and the relevant "
+        "lines of the Deco's own system log. Phones leaving the house also show "
+        "up as drops; short drops of devices that never leave matter more. If "
+        "the Deco integration isn't set up, it says how to connect it."
+    )
+    parameters = vol.Schema(
+        {
+            vol.Optional("hours", default=24): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=168)
+            ),
+            vol.Optional("include_system_log", default=True): cv.boolean,
+        }
+    )
+
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any]
+    ) -> JsonObjectType:
+        from .wifi import async_wifi_report
+
+        return await async_wifi_report(hass, args["hours"], args["include_system_log"])
+
+
 def _cloud_managers(hass: HomeAssistant) -> list[Any]:
     """Device managers of the loaded Tuya cloud (Smart Life) integrations."""
     return [
@@ -2205,6 +2238,7 @@ class AlfredAdminAPI(llm.API):
             UpdateTuyaLocalDeviceTool(),
             AddTuyaLocalDeviceTool(),
             GetWatchdogStatusTool(),
+            GetWifiReportTool(),
             SetWatchdogIgnoreTool(),
             SetWatchdogFeedTool(),
             TuyaCloudDeviceTool(),
