@@ -37,9 +37,10 @@ LOG_FILENAME = "alfred-wifi-report.log"
 # Drops less than this far apart belong to the same incident.
 INCIDENT_GAP = timedelta(minutes=2)
 # After Home Assistant starts, the Deco integration shows every client as not
-# home until the Deco next reports it, so drops this soon after a start are the
-# restart, not the Wi-Fi.
-RESTART_WINDOW = timedelta(minutes=5)
+# home until the Deco next reports it, and a second burst follows about six
+# minutes later, so drops this soon after a start are the restart, not the
+# Wi-Fi.
+RESTART_WINDOW = timedelta(minutes=10)
 # A client away for longer than this probably left the house (a phone).
 LONG_ABSENCE = timedelta(minutes=30)
 

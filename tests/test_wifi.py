@@ -295,12 +295,12 @@ def test_drops_after_restart_ignored() -> None:
     restart = NOW - timedelta(minutes=60)
     history = {
         f"device_tracker.after_{n}": _client_drop(
-            f"device_tracker.after_{n}", 58, 1, "Garage", "band2_4"
+            f"device_tracker.after_{n}", 54, 1, "Garage", "band2_4"
         )
         for n in range(5)
     }
     history["device_tracker.later"] = _client_drop(
-        "device_tracker.later", 50, 1, "Garage", "band2_4"
+        "device_tracker.later", 45, 1, "Garage", "band2_4"
     )
     result = analyse_history(history, NOW, None, [restart])
     assert result["drops_ignored_after_home_assistant_start"] == 5

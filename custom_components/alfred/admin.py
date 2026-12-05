@@ -1970,7 +1970,7 @@ class GetWifiReportTool(AdminTool):
         "they were on and how long they were gone), devices that drop on their "
         "own most often, times the Deco integration had no data (usually Home "
         "Assistant restarting, which is not a Wi-Fi drop), when Home Assistant "
-        "started (drops in the five minutes after a start are left out, because "
+        "started (drops in the ten minutes after a start are left out, because "
         "the restart causes them), and the relevant "
         "lines of the Deco's own system log. Phones leaving the house also show "
         "up as drops; short drops of devices that never leave matter more. If "
