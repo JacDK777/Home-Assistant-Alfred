@@ -13,7 +13,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .test_admin import _api, _call
-from custom_components.alfred.wifi import analyse_history
+from custom_components.alfred.wifi import analyse_history, client_labels
 
 NOW = datetime(2026, 12, 5, 18, 0, tzinfo=dt_util.UTC)
 
@@ -146,7 +146,12 @@ async def test_wifi_report(
         },
     )
     hass.states.async_set(cpu.entity_id, "37", {"unit_of_measurement": "%"})
-    hass.states.async_set(client.entity_id, "home", {"device_type": "client"})
+    hass.states.async_set(
+        client.entity_id, "home", {"device_type": "client", "ip": "192.168.68.150"}
+    )
+    MockConfigEntry(
+        domain="tuya_local", title="Kitchen Switch 1", data={"host": "192.168.68.150"}
+    ).add_to_hass(hass)
 
     log_lines = [
         "2026-12-05 17:00:01 INFO hostapd: cc:dd associated",
@@ -193,8 +198,50 @@ async def test_wifi_report(
     assert deco["sensors"] == {"CPU usage": "37 %"}
     assert result["clients_online_now"] == 1
     assert result["total_drops"] == 1
+    assert result["clients_named_from_tuya_local"] == 1
+    (flaky,) = result["devices_with_most_short_drops"]
+    assert flaky["name"] == "Kitchen Switch 1 Wi-Fi"
     log = result["deco_system_log"]
     assert log["relevant_lines"] == log_lines[1:3]
     assert log["last_lines"] == log_lines
     # The downloaded log is deleted after reading.
     assert written and not os.path.exists(written[0])
+
+
+async def test_client_labels(hass: HomeAssistant) -> None:
+    """Unnamed clients take the name of the Tuya Local device at their address."""
+    registry = er.async_get(hass)
+    trackers = {}
+    for key, ip, attrs in (
+        ("lwip0", "192.168.68.10", {}),
+        ("wlan0", "192.168.68.11", {}),
+        ("named", "192.168.68.10", {}),
+        ("gateway", "192.168.68.12", {}),
+        ("shared", "192.168.68.13", {}),
+        ("phone", "192.168.68.99", {}),
+        ("deco", "192.168.68.1", {"device_type": "deco"}),
+    ):
+        entry = registry.async_get_or_create(
+            "device_tracker", "tplink_deco", key, suggested_object_id=key
+        )
+        trackers[key] = entry.entity_id
+        hass.states.async_set(
+            entry.entity_id, "home", {"device_type": "client", "ip": ip, **attrs}
+        )
+    registry.async_update_entity(trackers["named"], name="My name")
+    for title, data in (
+        ("Bulb 1", {"host": "192.168.68.10"}),
+        ("Switch 1", {"host": "192.168.68.11"}),
+        ("Gateway", {"host": "192.168.68.12"}),
+        ("Gateway sensor", {"host": "192.168.68.12", "device_cid": "abc"}),
+        ("Plug A", {"host": "192.168.68.13"}),
+        ("Plug B", {"host": "192.168.68.13"}),
+        ("Router", {"host": "192.168.68.1"}),
+    ):
+        MockConfigEntry(domain="tuya_local", title=title, data=data).add_to_hass(hass)
+
+    assert client_labels(hass, trackers.values()) == {
+        trackers["lwip0"]: "Bulb 1 Wi-Fi",
+        trackers["wlan0"]: "Switch 1 Wi-Fi",
+        trackers["gateway"]: "Gateway Wi-Fi",
+    }

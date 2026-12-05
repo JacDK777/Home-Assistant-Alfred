@@ -29,6 +29,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 DECO_DOMAIN = "tplink_deco"
+TUYA_LOCAL = "tuya_local"
 LOG_FILENAME = "alfred-wifi-report.log"
 
 # Drops less than this far apart belong to the same incident.
@@ -86,6 +87,45 @@ def _deco_entities(hass: HomeAssistant) -> list[er.RegistryEntry]:
     ]
 
 
+def tuya_names_by_ip(hass: HomeAssistant) -> dict[str, str]:
+    """Map each Tuya Local device's IP address to its name.
+
+    Gateway sub-devices share their gateway's address, and an address claimed
+    by two devices can't name either, so both are left out.
+    """
+    names: dict[str, set[str]] = {}
+    for entry in hass.config_entries.async_entries(TUYA_LOCAL):
+        config = {**entry.data, **entry.options}
+        if (host := config.get("host")) and not config.get("device_cid"):
+            names.setdefault(str(host), set()).add(entry.title)
+    return {ip: next(iter(titles)) for ip, titles in names.items() if len(titles) == 1}
+
+
+def client_labels(hass: HomeAssistant, trackers: Iterable[str]) -> dict[str, str]:
+    """Name Deco clients the Deco only knows as lwip0, wlan0 and the like.
+
+    Tuya devices report a generic host name to the router, so a client tracker
+    nobody has named is labelled with the Tuya Local device at the same IP
+    address. Trackers renamed in Home Assistant keep their name.
+    """
+    if not (tuya := tuya_names_by_ip(hass)):
+        return {}
+    registry = er.async_get(hass)
+    labels = {}
+    for entity_id in trackers:
+        entry = registry.async_get(entity_id)
+        state = hass.states.get(entity_id)
+        if (
+            entry is not None
+            and not entry.name
+            and state is not None
+            and state.attributes.get("device_type") != "deco"
+            and (name := tuya.get(str(state.attributes.get("ip"))))
+        ):
+            labels[entity_id] = f"{name} Wi-Fi"
+    return labels
+
+
 def _node_report(
     hass: HomeAssistant, tracker: State, entities: Iterable[er.RegistryEntry]
 ) -> dict[str, Any]:
@@ -122,14 +162,20 @@ def _node_report(
     return {key: value for key, value in report.items() if value is not None}
 
 
-def analyse_history(history: dict[str, list[State]], now: datetime) -> dict[str, Any]:
+def analyse_history(
+    history: dict[str, list[State]],
+    now: datetime,
+    labels: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Find Wi-Fi drops and integration gaps in Deco device tracker history.
 
     A drop is a tracker going from home to not_home: the Deco itself reported
     the device gone. Unavailable or unknown means the integration had no data
     (Home Assistant restarting, or the Deco not answering) and is reported
-    separately so it isn't mistaken for a Wi-Fi drop.
+    separately so it isn't mistaken for a Wi-Fi drop. `labels` replaces the
+    names of trackers by entity id (see client_labels).
     """
+    labels = labels or {}
     drops: list[dict[str, Any]] = []
     gaps: list[datetime] = []
     for entity_id, states in history.items():
@@ -157,7 +203,7 @@ def analyse_history(history: dict[str, list[State]], now: datetime) -> dict[str,
                 drops.append(
                     {
                         "entity_id": entity_id,
-                        "name": state.name,
+                        "name": labels.get(entity_id, state.name),
                         "kind": state.attributes.get("device_type", "client"),
                         "time": state.last_changed,
                         "back": back,
@@ -334,6 +380,7 @@ async def async_wifi_report(
         else:
             clients_offline += 1
 
+    labels = client_labels(hass, trackers)
     now = dt_util.utcnow()
     report: dict[str, Any] = {
         "deco_connected": True,
@@ -341,10 +388,11 @@ async def async_wifi_report(
         "deco_nodes": nodes,
         "clients_online_now": clients_online,
         "clients_offline_now": clients_offline,
+        "clients_named_from_tuya_local": len(labels),
     }
     try:
         history = await _async_history(hass, trackers, now - timedelta(hours=hours))
-        report.update(analyse_history(history, now))
+        report.update(analyse_history(history, now, labels))
     except HomeAssistantError as err:
         report["history_error"] = str(err)
 
