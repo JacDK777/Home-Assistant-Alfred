@@ -28,12 +28,18 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from .const import LOGGER
+
 DECO_DOMAIN = "tplink_deco"
 TUYA_LOCAL = "tuya_local"
 LOG_FILENAME = "alfred-wifi-report.log"
 
 # Drops less than this far apart belong to the same incident.
 INCIDENT_GAP = timedelta(minutes=2)
+# After Home Assistant starts, the Deco integration shows every client as not
+# home until the Deco next reports it, so drops this soon after a start are the
+# restart, not the Wi-Fi.
+RESTART_WINDOW = timedelta(minutes=5)
 # A client away for longer than this probably left the house (a phone).
 LONG_ABSENCE = timedelta(minutes=30)
 
@@ -166,6 +172,7 @@ def analyse_history(
     history: dict[str, list[State]],
     now: datetime,
     labels: dict[str, str] | None = None,
+    restarts: Iterable[datetime] = (),
 ) -> dict[str, Any]:
     """Find Wi-Fi drops and integration gaps in Deco device tracker history.
 
@@ -173,9 +180,17 @@ def analyse_history(
     the device gone. Unavailable or unknown means the integration had no data
     (Home Assistant restarting, or the Deco not answering) and is reported
     separately so it isn't mistaken for a Wi-Fi drop. `labels` replaces the
-    names of trackers by entity id (see client_labels).
+    names of trackers by entity id (see client_labels). Drops within
+    RESTART_WINDOW after one of `restarts` (Home Assistant starting) are only
+    counted, not analysed.
     """
     labels = labels or {}
+    restarts = sorted(restarts)
+
+    def after_restart(when: datetime) -> bool:
+        return any(start <= when <= start + RESTART_WINDOW for start in restarts)
+
+    restart_drops = 0
     drops: list[dict[str, Any]] = []
     gaps: list[datetime] = []
     for entity_id, states in history.items():
@@ -187,6 +202,13 @@ def analyse_history(
                     "unknown",
                 ):
                     gaps.append(state.last_changed)
+            elif (
+                previous is not None
+                and previous.state == STATE_HOME
+                and state.state == STATE_NOT_HOME
+                and after_restart(state.last_changed)
+            ):
+                restart_drops += 1
             elif (
                 previous is not None
                 and previous.state == STATE_HOME
@@ -278,6 +300,8 @@ def analyse_history(
 
     return {
         "total_drops": len(drops),
+        "home_assistant_starts": [_iso(start) for start in restarts][-MAX_INCIDENTS:],
+        "drops_ignored_after_home_assistant_start": restart_drops,
         "mass_drop_incidents": [describe(i) for i in mass][-MAX_INCIDENTS:],
         "devices_with_most_short_drops": [
             item for item in flaky if item["short_drops"]
@@ -305,6 +329,29 @@ async def _async_history(
             significant_changes_only=False,
         )
     )
+
+
+def _restart_times(hass: HomeAssistant, start: datetime) -> list[datetime]:
+    """Return when Home Assistant started since `start`, from the recorder runs."""
+    from homeassistant.components.recorder.db_schema import RecorderRuns
+    from homeassistant.components.recorder.models import process_timestamp
+    from homeassistant.helpers.recorder import session_scope
+
+    with session_scope(hass=hass, read_only=True) as session:
+        rows = session.query(RecorderRuns.start).filter(RecorderRuns.start >= start)
+        return [process_timestamp(row.start) for row in rows]
+
+
+async def _async_restarts(hass: HomeAssistant, start: datetime) -> list[datetime]:
+    from homeassistant.components.recorder import get_instance
+
+    try:
+        return await get_instance(hass).async_add_executor_job(
+            _restart_times, hass, start
+        )
+    except Exception as err:  # noqa: BLE001 - the report works without these
+        LOGGER.debug("Could not read Home Assistant start times: %s", err)
+        return []
 
 
 def _read_log(path: str) -> dict[str, Any]:
@@ -394,8 +441,10 @@ async def async_wifi_report(
         "clients_named_from_tuya_local": len(labels),
     }
     try:
-        history = await _async_history(hass, trackers, now - timedelta(hours=hours))
-        report.update(analyse_history(history, now, labels))
+        start = now - timedelta(hours=hours)
+        history = await _async_history(hass, trackers, start)
+        restarts = await _async_restarts(hass, start)
+        report.update(analyse_history(history, now, labels, restarts))
     except HomeAssistantError as err:
         report["history_error"] = str(err)
 

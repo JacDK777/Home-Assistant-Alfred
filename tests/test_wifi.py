@@ -14,7 +14,12 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .test_admin import _api, _call
-from custom_components.alfred.wifi import _async_history, analyse_history, client_labels
+from custom_components.alfred.wifi import (
+    _async_history,
+    _async_restarts,
+    analyse_history,
+    client_labels,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -276,3 +281,31 @@ async def test_analyse_recorded_history(
     result = analyse_history(history, dt_util.utcnow(), {})
     assert result["total_drops"] == 1
     assert result["devices_with_most_short_drops"][0]["name"] == "lwip0"
+
+    # The recorder started with this test, so the drop is Home Assistant starting.
+    restarts = await _async_restarts(hass, start)
+    assert len(restarts) == 1
+    result = analyse_history(history, dt_util.utcnow(), {}, restarts)
+    assert result["total_drops"] == 0
+    assert result["drops_ignored_after_home_assistant_start"] == 1
+
+
+def test_drops_after_restart_ignored() -> None:
+    """Drops just after Home Assistant starts are the restart, not the Wi-Fi."""
+    restart = NOW - timedelta(minutes=60)
+    history = {
+        f"device_tracker.after_{n}": _client_drop(
+            f"device_tracker.after_{n}", 58, 1, "Garage", "band2_4"
+        )
+        for n in range(5)
+    }
+    history["device_tracker.later"] = _client_drop(
+        "device_tracker.later", 50, 1, "Garage", "band2_4"
+    )
+    result = analyse_history(history, NOW, None, [restart])
+    assert result["drops_ignored_after_home_assistant_start"] == 5
+    assert result["total_drops"] == 1
+    assert result["mass_drop_incidents"] == []
+    assert result["home_assistant_starts"] == [
+        dt_util.as_local(restart).isoformat(timespec="seconds")
+    ]
