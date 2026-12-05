@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-04 (04:55)
+**Last updated:** 2026-12-05 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -243,6 +243,9 @@ All automations point at Tuya Local entities (repointed 2026-10-18).
 | Tania's office switch acts as a button (keep bulb powered) | `automation.tania_s_office_switch_acts_as_a_button_keep_bulb_powered` | on | Config package; toggles Tania Office Light LB 1 at once on each press (added 2026-11-18) |
 | Light switches: seed remembered state with room defaults | `automation.light_switches_seed_remembered_state_with_room_defaults` | on | Config package; after a restart, fills `scene.last_on_*` with room defaults |
 | Git pull: restart if stopped | `automation.git_pull_restart_if_stopped` | on | Starts the Git pull add-on again when it has been stopped 15 min (it exits when GitHub is unreachable; it was stopped 20 Nov 11:20 to 21 Nov 05:37). Also checks every 30 min (added 2026-11-21) |
+| Wi-Fi health: log Tuya dropouts | `automation.wi_fi_health_log_tuya_dropouts` | on | Logbook entry for every Tuya drop; feeds the "Tuya devices offline" sensor (added 2026-12-04) |
+| Wi-Fi health: wall switch stuck offline | `automation.wi_fi_health_wall_switch_stuck_offline` | on | Phone alert when a wall switch is offline 5 min (also checked 5 min after an HA restart); clears itself on reconnect (2026-12-04) |
+| Wi-Fi health: resync bulbs after a dropout | `automation.wi_fi_health_resync_bulbs_after_a_dropout` | on | Great Room and Main Bedroom bulbs that missed a command are set to match the room when they reconnect (2026-12-04) |
 | Irrigation: run zone schedules | `automation.irrigation_run_zone_schedules` | on | Config package; runs the Rain Bird zones (section 5) |
 | Update available - ask to install | `automation.update_available_ask_to_install` | on | Phone notification with Install / Not now; backs up first |
 | Water Tank: store reading from probe | `automation.water_tank_store_reading_after_measuring_window` | on | Every 10 min copies the probe level (`sensor.outside_water_tank_water_level`) into `input_number.water_tank_level`; at 05:30, 07:30, 19:30 and 22:30 also fires `water_tank_level_stored` (drives the low-level alert and the water balance). Skips while the probe reports a fault (2026-11-20) |
@@ -287,6 +290,10 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   2026-11-22 20:39. Proposed: apply config merges with a restart at 3 AM instead of straight away, and test it; waiting on Jacques's go.
   Another house-wide blip at about 23:11 on 2026-12-03 (all Tuya devices unreachable for about a minute; Great Room bulbs missed
   the off command; Living Room DL 2 stayed offline). Check the Deco logs for a reboot or channel change at that time.
+  2026-12-04 diagnosis: each Great Room gang 1 press cuts power to 22 bulbs until HA turns the switch back on, so they all rejoin
+  Wi-Fi at once (likely cause of the storms and delinking); the wall switches' own Wi-Fi also freezes (Great Room switch 11:40 on
+  2026-12-04). Waiting on Jacques: electrician to wire the bulbs to a permanent live (needs a neutral at the switch), wired Deco
+  backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Wi-Fi health automations added (section 6).
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
@@ -314,6 +321,8 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - NAS password moved to `secrets.yaml` (config PR #2), but it is still in git history: change the NAS password.
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
 - Aircon model number needed to choose a local integration.
+- Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
+  the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only).
 - GitHub token for Git pull expires about **2027-10-17** (1-year fine-grained PAT, Contents read/write,
   only `home-assistant-config`). Renew before then and paste the new one into the Git pull password field.
   Regenerated on 2026-10-17 after it appeared in a screenshot.
@@ -321,6 +330,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-05: Wi-Fi health automations (alerts, bulb resync, drop log) and drop-out diagnosis; Xiaomi Air Fryer integration installed (setup pending).
 - 2026-12-04: Wi-Fi blip on 2026-12-03 23:11 noted under Wi-Fi drop-outs.
 - 2026-12-02: Config PRs #23 (irrigation logger fix) and #28 (garden reminders) merged; chandelier bulbs dark (open); ESP32 aircon parts ordered.
 - 2026-12-01: Garden reminders (`packages/irrigation_reminders.yaml`): Sunday 17:30 phone reminder to pick the week's irrigation plan, repeating until set (`input_button.irrigation_confirm_week_plan` / "Keep current plan"); lawn fertilise reminder 6 weeks after `input_datetime.lawn_last_fertilised`, repeating every 3 days until logged.
