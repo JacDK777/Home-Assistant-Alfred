@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-05 (04:55)
+**Last updated:** 2026-12-08 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -321,6 +321,9 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - NAS password moved to `secrets.yaml` (config PR #2), but it is still in git history: change the NAS password.
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
 - Aircon model number needed to choose a local integration.
+- Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
+  "last on". The resync automation skips rooms whose switch just reconnected, so it didn't help after a restart. Proposed: only save
+  "last on" when most bulbs are on; waiting on Jacques's yes (thread open).
 - Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
   the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only).
 - GitHub token for Git pull expires about **2027-10-17** (1-year fine-grained PAT, Contents read/write,
@@ -330,6 +333,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-08: Main Bedroom half-on after a restart (fix proposed).
 - 2026-12-05: Wi-Fi health automations (alerts, bulb resync, drop log) and drop-out diagnosis; Xiaomi Air Fryer integration installed (setup pending).
 - 2026-12-04: Wi-Fi blip on 2026-12-03 23:11 noted under Wi-Fi drop-outs.
 - 2026-12-02: Config PRs #23 (irrigation logger fix) and #28 (garden reminders) merged; chandelier bulbs dark (open); ESP32 aircon parts ordered.
