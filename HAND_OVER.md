@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-08 (04:55)
+**Last updated:** 2026-12-09 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -172,7 +172,9 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   ISP Home). Claude sends the wiring and ESPHome config once the parts arrive. As of 2026-11-27 it's a planned purchase: a
   9000 BTU Comfee inverter for the JDK study (13 m², Bedroom 3 on the plan), about R5,499 at Takealot plus install; ESP32 parts
   about R200 (plus Dupont jumpers; soldering needed for the level shifter). Parts (with spares) ordered from Micro Robotics on
-  2026-12-01.
+  2026-12-01. On 2026-12-08 the **Study Aircon** ESPHome config was created and validated in HA, and a setup guide was published
+  ([Study aircon ESP32 setup guide](https://claude.ai/artifact/5vxKhw9mzr8TExkrEXW6GY)). The aircon's TX/RX pins are unconfirmed:
+  if HA gets no data, swap the two pins in the config and push it over Wi-Fi (no resoldering).
 - **TCL TVs (3)** via Chromecast/DLNA: Living Room TCL TV at 192.168.68.101, Bedroom TV at 192.168.68.167. Cast can turn
   them off but not on (they drop off Wi-Fi in standby). **Android TV Remote** integration is now added for both
   (`remote.living_room_tcl_tv` / `media_player.living_room_tcl_tv_2`, `remote.bedroom_tv` / `media_player.bedroom_tv`).
@@ -300,7 +302,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Water tank probe is live (2026-11-20, config PR #17); per-zone flow rates re-measured with it (config PRs #20/#21, 2026-11-22).
   The ESPHome `eyegas` entry is the LPG gas bridge: do not delete it.
 - Chandelier (Great Room, 6 bulbs): on 2026-12-01 four bulbs stayed dark even at 100% while all six reported on and online.
-  Likely failed LEDs or entities linked to bulbs in another fitting; waiting on Jacques's check (thread open).
+  Likely failed LEDs or entities linked to bulbs in another fitting. Jacques closed the thread on 2026-12-08 without a fix; raise it again if it recurs.
 - DHCP reservations for the bulbs and switches (plus the Mika baby monitor plug at .150): list at `tuya-local/dhcp-reservations.md` in the project files, for Jacques to add in the Deco app.
   The Tuya IoT Core free plan needs renewing every few months (error 28841002 means expired; renewed 2026-11-10). Since about
   2026-11-21 the watchdog's re-pairing fails with error 1108 ("uri path invalid"): renew or check the IoT project.
@@ -322,8 +324,10 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
 - Aircon model number needed to choose a local integration.
 - Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
-  "last on". The resync automation skips rooms whose switch just reconnected, so it didn't help after a restart. Proposed: only save
-  "last on" when most bulbs are on; waiting on Jacques's yes (thread open).
+  "last on". On 2026-12-08 Jacques chose a **Night / Day mode** toggle instead: Night = the wall switch brings back only DL 5,
+  Day = all five lights. The wall-switch automation already follows the mode (acts as Day until the toggle exists); the toggle
+  itself is in config PR #30, waiting on Jacques's merge. After the merge: add the toggle next to the Master Bedroom "Lights" tile
+  on Main Dash and test both modes.
 - Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
   the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only).
 - GitHub token for Git pull expires about **2027-10-17** (1-year fine-grained PAT, Contents read/write,
@@ -333,6 +337,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-09: Main Bedroom Night / Day mode (config PR #30 open); Study Aircon ESPHome config and setup guide; chandelier thread closed.
 - 2026-12-08: Main Bedroom half-on after a restart (fix proposed).
 - 2026-12-05: Wi-Fi health automations (alerts, bulb resync, drop log) and drop-out diagnosis; Xiaomi Air Fryer integration installed (setup pending).
 - 2026-12-04: Wi-Fi blip on 2026-12-03 23:11 noted under Wi-Fi drop-outs.
