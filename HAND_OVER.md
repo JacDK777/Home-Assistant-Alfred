@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-10 (04:55)
+**Last updated:** 2026-12-11 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -54,6 +54,9 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   `sensor.oven_mains_1_power` (the CBI switch's own energy counter undercounts), `sensor.oven_energy_today` / `_month`.
   `irrigation_reminders.yaml` (PR #28, garden project): Sunday irrigation-plan reminder and 6-weekly lawn feeding reminder
   on Jacques's phone. PR #23 (merged 2026-12-01) fixed the run logger's tank sensor id.
+  `bedroom_night_mode.yaml` (PR #30, merged 2026-12-10): `input_boolean.main_bedroom_night_mode`. When it's on, the Main Bedroom wall
+  switch brings back only DL 5; when it's off (Day), it brings back all five. Toggling it while the lights are on applies straight away.
+  The toggle is on Main Dash under the Master Bedroom Lights tile.
 - Contents: `configuration.yaml`, `blueprints/`, `esphome/` (empty), `www/community/` (HACS frontend
   cards: button-card, mushroom, template-entity-row, tv-card, flex-horseshoe, atomic-calendar-revive,
   HTML Jinja2 template card).
@@ -148,7 +151,7 @@ The same file lives in both GitHub repositories and in the Claude project's shar
 - **Tuya → Tuya Local (make-all, installed via HACS custom repo `https://github.com/make-all/tuya-local`)**.
   Added via Smart Life QR login; each device needs its IP (reserve it in the router).
   - Wall switches: Foyer, Great Room, Outside, Garage, Pantry, Wine Cellar, Guest Bathroom, Guest Bedroom,
-    Main Bedroom, En-Suite, JDK Study, Braai. 3-gang switches (great room, downstairs) appear as
+    Main Bedroom, En-Suite, JDK Study, Braai. (Since 2026-12-10 the Guest Bedroom area is **Mika's Room**, see below.) 3-gang switches (great room, downstairs) appear as
     `light.*_gang_N` in Tuya Local.
   - Plugs: Oven Mains, Heat Mat socket 1, Grow Domes, Wine Cellar "Open Switch".
   - Lights (BNETA = Tuya): Kitchen, Kitchen Pendants, Dining, Dining Room DL2, Chandelier, Main Bedroom,
@@ -219,7 +222,14 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   monitor); aircon power sensors read 0 W. Since 2026-11-23 the plan follows Jacques's own pins (architect drawings): Powercalc room
   estimates shown with "~", oven kWh today, chandelier, gas canister and geyser, dishwasher plug, chips that glow when on, an
   "On now" row, and a phone layout (floors stacked).
-- **Mika baby monitor** plug (`switch.mika_baby_monitor`, Tuya Local at 192.168.68.150, added 2026-11-18), tile on Main Dash (Guest Rooms).
+- **Mika baby monitor** plug (`switch.mika_baby_monitor`, Tuya Local at 192.168.68.150, added 2026-11-18).
+- **Mika's Room** (2026-12-10): the Guest Room area was renamed Mika's Room. It holds Mika's aircon, the baby camera (Reolink), the
+  light, the light switch and the baby monitor plug. The device names are now "Mika's Room Light", "Mika's Room Light Switch" and "Mika's Room Aircon".
+  Their entity ids are unchanged, so `guest_bedroom` ids still appear in automations. Voice commands also accept "nursery" and "baby room".
+  Main Dash has a MIKA'S ROOM section with the light, aircon, "Aircon Light" toggle (turns off the aircon's display light), baby monitor
+  and live camera. Tapping the camera opens a "Mika's camera" page with pan/tilt arrows, Stop, Auto tracking and Night vision toggles,
+  and a "Listen (live with sound)" button that opens the full player (unmute there). The camera has no zoom in HA, and each arrow tap is
+  the smallest move HA can make. Saved positions in the Reolink app would be the next step if those moves are still too big.
 - **TV Light** (MohuanLED Bluetooth strip, shows as BJ_LED_M): BJ_LED BLE custom integration from the Marketplace
   (2026-11-10). It doesn't report its real state. Only one connection at a time, so close the MohuanLED app.
 
@@ -325,10 +335,9 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
 - Aircon model number needed to choose a local integration.
 - Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
-  "last on". On 2026-12-08 Jacques chose a **Night / Day mode** toggle instead: Night = the wall switch brings back only DL 5,
-  Day = all five lights. The wall-switch automation already follows the mode (acts as Day until the toggle exists); the toggle
-  itself is in config PR #30, waiting on Jacques's merge. After the merge: add the toggle next to the Master Bedroom "Lights" tile
-  on Main Dash and test both modes.
+  "last on". Resolved 2026-12-10 with the Night / Day mode toggle (config PR #30, tested). Since then the wall switch also
+  ignores a second "off" within 1 second (switch bounce), and a newer press cancels an earlier one that's still running. A bounce had
+  left only DL 1 on on 2026-12-10. Check that sound works in the baby camera's full player (not yet confirmed).
 - Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
   the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only).
 - GitHub token for Git pull expires about **2027-10-17** (1-year fine-grained PAT, Contents read/write,
@@ -338,6 +347,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-11: Config PR #30 merged (Main Bedroom Night / Day mode on Main Dash); wall switch bounce fix; Guest Room renamed Mika's Room with its own Main Dash section, Aircon Light toggle and camera page.
 - 2026-12-10: HA now 2026.12.1; temporary heatwave lawn-run automation (garden project) listed.
 - 2026-12-09: Main Bedroom Night / Day mode (config PR #30 open); Study Aircon ESPHome config and setup guide; chandelier thread closed.
 - 2026-12-08: Main Bedroom half-on after a restart (fix proposed).
