@@ -86,6 +86,11 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   #29 (0.16.0) watchdog re-pairs a bulb by itself when it stays offline 10 min with its switch on.
   #31 (0.17.0) `alfred.tv`: presses keys, types, or opens an app or link on an Android TV over the Android Debug Bridge
   integration, then returns a fresh screenshot and the on-screen text (HA's own screenshot only refreshes every few minutes).
+  0.19.0–0.19.4 (2026-12-05, pushed straight to the base branch, installed as `1a2459f`): Wi-Fi drop-out report from the TP-Link
+  Deco mesh (`get_wifi_report`). It needs the **TP-Link Deco** Marketplace integration (installed, signed in with the Deco owner
+  account; the Deco app needs a separate manager account because the owner login logs the app out). The report shows each Deco's
+  status, backhaul and signal, groups devices that dropped together, leaves out HA restarts (10-min window), reads the Deco's system
+  log, and names lwip0/wlan0 clients after the Tuya Local device at that IP.
   #36 (0.18.2, 2026-11-22) the watchdog follows an Android Debug Bridge TV to its new IP address.
   #33 (0.18.1, 2026-11-18) closes a Tuya Local setup left open for the device before adding it.
   #32 (0.18.0, 2026-11-16) `add_tuya_local_device`: adds a Smart Life device to Tuya Local by itself (key from the Tuya cloud
@@ -309,7 +314,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   2026-12-04 diagnosis: each Great Room gang 1 press cuts power to 22 bulbs until HA turns the switch back on, so they all rejoin
   Wi-Fi at once (likely cause of the storms and delinking); the wall switches' own Wi-Fi also freezes (Great Room switch 11:40 on
   2026-12-04). Waiting on Jacques: electrician to wire the bulbs to a permanent live (needs a neutral at the switch), wired Deco
-  backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Wi-Fi health automations added (section 6).
+  backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Alfred's Wi-Fi report (0.19.x, section 2) reads the Deco directly now. Wi-Fi health automations added (section 6).
   Jacques closed that thread on 2026-12-11 with these still open. Same day at 18:30 the **Main Bedroom wall switch's Wi-Fi froze**
   (offline in Smart Life too). A press at 20:49 cut power to DL 1–5, and HA couldn't turn it back on. Fix: press the switch once
   (its button works without Wi-Fi) or turn that breaker off for 10 s. Still offline at 20:40 on 2026-12-12 (thread open).
@@ -354,6 +359,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-12: Alfred 0.19.0–0.19.4 (Deco Wi-Fi report, 2026-12-05) added to the doc; it had been missed.
 - 2026-12-12: Mika's Room camera replaced by a Jooan camera (Cam720 app): Generic Camera `camera.192_168_68_166` (RTSP `/live/ch00_0`, IP 192.168.68.166). HA ONVIF setup fails (ActionNotSupported), so pan/tilt is direct SOAP to `:8899/onvif/ptz_service` in `packages/mika_camera_ptz.yaml` (`script.mika_camera_nudge`; profile token and camera password live in UI helpers, not in git). Zoom is digital (Advanced Camera Card).
 - 2026-12-12: Main Bedroom wall switch Wi-Fi froze on 2026-12-11 (bulbs unpowered; press the switch or cycle the breaker); Wi-Fi drops and air fryer threads closed by Jacques (items stay open).
 - 2026-12-11: Config PR #30 merged (Main Bedroom Night / Day mode on Main Dash); wall switch bounce fix; Guest Room renamed Mika's Room with its own Main Dash section, Aircon Light toggle and camera page.
