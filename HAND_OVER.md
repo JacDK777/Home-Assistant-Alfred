@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-12 (04:55)
+**Last updated:** 2026-12-12 (20:45)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -57,6 +57,8 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   `bedroom_night_mode.yaml` (PR #30, merged 2026-12-10): `input_boolean.main_bedroom_night_mode`. When it's on, the Main Bedroom wall
   switch brings back only DL 5; when it's off (Day), it brings back all five. Toggling it while the lights are on applies straight away.
   The toggle is on Main Dash under the Master Bedroom Lights tile.
+  `mika_camera_ptz.yaml` (PR #31, merged 2026-12-12): ONVIF pan/tilt for the Jooan camera (`script.mika_camera_nudge`). The camera
+  turned out to be static, so its dashboard buttons were removed. The package does nothing now and could be removed in a small PR.
 - Contents: `configuration.yaml`, `blueprints/`, `esphome/` (empty), `www/community/` (HACS frontend
   cards: button-card, mushroom, template-entity-row, tv-card, flex-horseshoe, atomic-calendar-revive,
   HTML Jinja2 template card).
@@ -223,13 +225,14 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   estimates shown with "~", oven kWh today, chandelier, gas canister and geyser, dishwasher plug, chips that glow when on, an
   "On now" row, and a phone layout (floors stacked).
 - **Mika baby monitor** plug (`switch.mika_baby_monitor`, Tuya Local at 192.168.68.150, added 2026-11-18).
-- **Mika's Room** (2026-12-10): the Guest Room area was renamed Mika's Room. It holds Mika's aircon, the baby camera (Reolink), the
-  light, the light switch and the baby monitor plug. The device names are now "Mika's Room Light", "Mika's Room Light Switch" and "Mika's Room Aircon".
+- **Mika's Room** (2026-12-10): the Guest Room area was renamed Mika's Room. It holds Mika's aircon, the baby camera, the light,
+  the light switch and the baby monitor plug. The device names are now "Mika's Room Light", "Mika's Room Light Switch" and "Mika's Room Aircon".
   Their entity ids are unchanged, so `guest_bedroom` ids still appear in automations. Voice commands also accept "nursery" and "baby room".
   Main Dash has a MIKA'S ROOM section with the light, aircon, "Aircon Light" toggle (turns off the aircon's display light), baby monitor
-  and live camera. Tapping the camera opens a "Mika's camera" page with pan/tilt arrows, Stop, Auto tracking and Night vision toggles,
-  and a "Listen (live with sound)" button that opens the full player (unmute there). The camera has no zoom in HA, and each arrow tap is
-  the smallest move HA can make. Saved positions in the Reolink app would be the next step if those moves are still too big.
+  and live camera.
+  **Camera (since 2026-12-12):** a static Jooan camera (Cam720 app) replaced the Reolink. It's a Generic Camera, `camera.192_168_68_166`
+  (RTSP `/live/ch00_0`, IP 192.168.68.166). HA's ONVIF integration fails with ActionNotSupported. The live view uses Advanced Camera Card
+  (Marketplace) with digital zoom (pinch or +/- and reset) and a "Listen" button for sound. The camera password lives in a UI helper, not in git.
 - **TV Light** (MohuanLED Bluetooth strip, shows as BJ_LED_M): BJ_LED BLE custom integration from the Marketplace
   (2026-11-10). It doesn't report its real state. Only one connection at a time, so close the MohuanLED app.
 
@@ -309,7 +312,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Wi-Fi health automations added (section 6).
   Jacques closed that thread on 2026-12-11 with these still open. Same day at 18:30 the **Main Bedroom wall switch's Wi-Fi froze**
   (offline in Smart Life too). A press at 20:49 cut power to DL 1–5, and HA couldn't turn it back on. Fix: press the switch once
-  (its button works without Wi-Fi) or turn that breaker off for 10 s. Still offline at 04:52 on 2026-12-12 (thread open).
+  (its button works without Wi-Fi) or turn that breaker off for 10 s. Still offline at 20:40 on 2026-12-12 (thread open).
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
@@ -340,7 +343,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
   "last on". Resolved 2026-12-10 with the Night / Day mode toggle (config PR #30, tested). Since then the wall switch also
   ignores a second "off" within 1 second (switch bounce), and a newer press cancels an earlier one that's still running. A bounce had
-  left only DL 1 on on 2026-12-10. Check that sound works in the baby camera's full player (not yet confirmed).
+  left only DL 1 on on 2026-12-10.
 - Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
   the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only). Thread closed by Jacques
   2026-12-11 without a token; pick it up again if he sends one.
@@ -351,6 +354,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-12: Mika's Room camera replaced by a Jooan camera (Cam720 app): Generic Camera `camera.192_168_68_166` (RTSP `/live/ch00_0`, IP 192.168.68.166). HA ONVIF setup fails (ActionNotSupported), so pan/tilt is direct SOAP to `:8899/onvif/ptz_service` in `packages/mika_camera_ptz.yaml` (`script.mika_camera_nudge`; profile token and camera password live in UI helpers, not in git). Zoom is digital (Advanced Camera Card).
 - 2026-12-12: Main Bedroom wall switch Wi-Fi froze on 2026-12-11 (bulbs unpowered; press the switch or cycle the breaker); Wi-Fi drops and air fryer threads closed by Jacques (items stay open).
 - 2026-12-11: Config PR #30 merged (Main Bedroom Night / Day mode on Main Dash); wall switch bounce fix; Guest Room renamed Mika's Room with its own Main Dash section, Aircon Light toggle and camera page.
 - 2026-12-10: HA now 2026.12.1; temporary heatwave lawn-run automation (garden project) listed.
