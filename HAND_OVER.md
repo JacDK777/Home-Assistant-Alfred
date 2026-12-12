@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-11 (04:55)
+**Last updated:** 2026-12-12 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -307,6 +307,9 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   Wi-Fi at once (likely cause of the storms and delinking); the wall switches' own Wi-Fi also freezes (Great Room switch 11:40 on
   2026-12-04). Waiting on Jacques: electrician to wire the bulbs to a permanent live (needs a neutral at the switch), wired Deco
   backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Wi-Fi health automations added (section 6).
+  Jacques closed that thread on 2026-12-11 with these still open. Same day at 18:30 the **Main Bedroom wall switch's Wi-Fi froze**
+  (offline in Smart Life too). A press at 20:49 cut power to DL 1–5, and HA couldn't turn it back on. Fix: press the switch once
+  (its button works without Wi-Fi) or turn that breaker off for 10 s. Still offline at 04:52 on 2026-12-12 (thread open).
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
@@ -339,7 +342,8 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   ignores a second "off" within 1 second (switch bounce), and a newer press cancels an earlier one that's still running. A bounce had
   left only DL 1 on on 2026-12-10. Check that sound works in the baby camera's full player (not yet confirmed).
 - Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
-  the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only).
+  the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only). Thread closed by Jacques
+  2026-12-11 without a token; pick it up again if he sends one.
 - GitHub token for Git pull expires about **2027-10-17** (1-year fine-grained PAT, Contents read/write,
   only `home-assistant-config`). Renew before then and paste the new one into the Git pull password field.
   Regenerated on 2026-10-17 after it appeared in a screenshot.
@@ -347,6 +351,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-12: Main Bedroom wall switch Wi-Fi froze on 2026-12-11 (bulbs unpowered; press the switch or cycle the breaker); Wi-Fi drops and air fryer threads closed by Jacques (items stay open).
 - 2026-12-11: Config PR #30 merged (Main Bedroom Night / Day mode on Main Dash); wall switch bounce fix; Guest Room renamed Mika's Room with its own Main Dash section, Aircon Light toggle and camera page.
 - 2026-12-10: HA now 2026.12.1; temporary heatwave lawn-run automation (garden project) listed.
 - 2026-12-09: Main Bedroom Night / Day mode (config PR #30 open); Study Aircon ESPHome config and setup guide; chandelier thread closed.
