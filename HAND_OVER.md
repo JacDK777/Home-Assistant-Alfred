@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-02 (04:55)
+**Last updated:** 2026-12-12 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -17,7 +17,7 @@ The same file lives in both GitHub repositories and in the Claude project's shar
 | Item | Value |
 | --- | --- |
 | Owner | Jacques De Kock (GitHub `JacDK777`) |
-| Home Assistant version | 2026.11.0 (updated 2026-11-05 about 10:43) |
+| Home Assistant version | 2026.12.1 (seen 2026-12-10) |
 | Config folder in the Terminal & SSH add-on | `/homeassistant` (not `/config` on this version) |
 | Network | TP-Link Deco mesh (Deco app; login in credentials). LAN `192.168.68.x`; HA at `192.168.68.148:8123`; NAS at `192.168.0.153` |
 | Remote access | Home Assistant Cloud (Nabu Casa); URL in credentials |
@@ -54,6 +54,9 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   `sensor.oven_mains_1_power` (the CBI switch's own energy counter undercounts), `sensor.oven_energy_today` / `_month`.
   `irrigation_reminders.yaml` (PR #28, garden project): Sunday irrigation-plan reminder and 6-weekly lawn feeding reminder
   on Jacques's phone. PR #23 (merged 2026-12-01) fixed the run logger's tank sensor id.
+  `bedroom_night_mode.yaml` (PR #30, merged 2026-12-10): `input_boolean.main_bedroom_night_mode`. When it's on, the Main Bedroom wall
+  switch brings back only DL 5; when it's off (Day), it brings back all five. Toggling it while the lights are on applies straight away.
+  The toggle is on Main Dash under the Master Bedroom Lights tile.
 - Contents: `configuration.yaml`, `blueprints/`, `esphome/` (empty), `www/community/` (HACS frontend
   cards: button-card, mushroom, template-entity-row, tv-card, flex-horseshoe, atomic-calendar-revive,
   HTML Jinja2 template card).
@@ -148,7 +151,7 @@ The same file lives in both GitHub repositories and in the Claude project's shar
 - **Tuya → Tuya Local (make-all, installed via HACS custom repo `https://github.com/make-all/tuya-local`)**.
   Added via Smart Life QR login; each device needs its IP (reserve it in the router).
   - Wall switches: Foyer, Great Room, Outside, Garage, Pantry, Wine Cellar, Guest Bathroom, Guest Bedroom,
-    Main Bedroom, En-Suite, JDK Study, Braai. 3-gang switches (great room, downstairs) appear as
+    Main Bedroom, En-Suite, JDK Study, Braai. (Since 2026-12-10 the Guest Bedroom area is **Mika's Room**, see below.) 3-gang switches (great room, downstairs) appear as
     `light.*_gang_N` in Tuya Local.
   - Plugs: Oven Mains, Heat Mat socket 1, Grow Domes, Wine Cellar "Open Switch".
   - Lights (BNETA = Tuya): Kitchen, Kitchen Pendants, Dining, Dining Room DL2, Chandelier, Main Bedroom,
@@ -172,7 +175,9 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   ISP Home). Claude sends the wiring and ESPHome config once the parts arrive. As of 2026-11-27 it's a planned purchase: a
   9000 BTU Comfee inverter for the JDK study (13 m², Bedroom 3 on the plan), about R5,499 at Takealot plus install; ESP32 parts
   about R200 (plus Dupont jumpers; soldering needed for the level shifter). Parts (with spares) ordered from Micro Robotics on
-  2026-12-01.
+  2026-12-01. On 2026-12-08 the **Study Aircon** ESPHome config was created and validated in HA, and a setup guide was published
+  ([Study aircon ESP32 setup guide](https://claude.ai/artifact/5vxKhw9mzr8TExkrEXW6GY)). The aircon's TX/RX pins are unconfirmed:
+  if HA gets no data, swap the two pins in the config and push it over Wi-Fi (no resoldering).
 - **TCL TVs (3)** via Chromecast/DLNA: Living Room TCL TV at 192.168.68.101, Bedroom TV at 192.168.68.167. Cast can turn
   them off but not on (they drop off Wi-Fi in standby). **Android TV Remote** integration is now added for both
   (`remote.living_room_tcl_tv` / `media_player.living_room_tcl_tv_2`, `remote.bedroom_tv` / `media_player.bedroom_tv`).
@@ -217,7 +222,14 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   monitor); aircon power sensors read 0 W. Since 2026-11-23 the plan follows Jacques's own pins (architect drawings): Powercalc room
   estimates shown with "~", oven kWh today, chandelier, gas canister and geyser, dishwasher plug, chips that glow when on, an
   "On now" row, and a phone layout (floors stacked).
-- **Mika baby monitor** plug (`switch.mika_baby_monitor`, Tuya Local at 192.168.68.150, added 2026-11-18), tile on Main Dash (Guest Rooms).
+- **Mika baby monitor** plug (`switch.mika_baby_monitor`, Tuya Local at 192.168.68.150, added 2026-11-18).
+- **Mika's Room** (2026-12-10): the Guest Room area was renamed Mika's Room. It holds Mika's aircon, the baby camera (Reolink), the
+  light, the light switch and the baby monitor plug. The device names are now "Mika's Room Light", "Mika's Room Light Switch" and "Mika's Room Aircon".
+  Their entity ids are unchanged, so `guest_bedroom` ids still appear in automations. Voice commands also accept "nursery" and "baby room".
+  Main Dash has a MIKA'S ROOM section with the light, aircon, "Aircon Light" toggle (turns off the aircon's display light), baby monitor
+  and live camera. Tapping the camera opens a "Mika's camera" page with pan/tilt arrows, Stop, Auto tracking and Night vision toggles,
+  and a "Listen (live with sound)" button that opens the full player (unmute there). The camera has no zoom in HA, and each arrow tap is
+  the smallest move HA can make. Saved positions in the Reolink app would be the next step if those moves are still too big.
 - **TV Light** (MohuanLED Bluetooth strip, shows as BJ_LED_M): BJ_LED BLE custom integration from the Marketplace
   (2026-11-10). It doesn't report its real state. Only one connection at a time, so close the MohuanLED app.
 
@@ -243,7 +255,11 @@ All automations point at Tuya Local entities (repointed 2026-10-18).
 | Tania's office switch acts as a button (keep bulb powered) | `automation.tania_s_office_switch_acts_as_a_button_keep_bulb_powered` | on | Config package; toggles Tania Office Light LB 1 at once on each press (added 2026-11-18) |
 | Light switches: seed remembered state with room defaults | `automation.light_switches_seed_remembered_state_with_room_defaults` | on | Config package; after a restart, fills `scene.last_on_*` with room defaults |
 | Git pull: restart if stopped | `automation.git_pull_restart_if_stopped` | on | Starts the Git pull add-on again when it has been stopped 15 min (it exits when GitHub is unreachable; it was stopped 20 Nov 11:20 to 21 Nov 05:37). Also checks every 30 min (added 2026-11-21) |
+| Wi-Fi health: log Tuya dropouts | `automation.wi_fi_health_log_tuya_dropouts` | on | Logbook entry for every Tuya drop; feeds the "Tuya devices offline" sensor (added 2026-12-04) |
+| Wi-Fi health: wall switch stuck offline | `automation.wi_fi_health_wall_switch_stuck_offline` | on | Phone alert when a wall switch is offline 5 min (also checked 5 min after an HA restart); clears itself on reconnect (2026-12-04) |
+| Wi-Fi health: resync bulbs after a dropout | `automation.wi_fi_health_resync_bulbs_after_a_dropout` | on | Great Room and Main Bedroom bulbs that missed a command are set to match the room when they reconnect (2026-12-04) |
 | Irrigation: run zone schedules | `automation.irrigation_run_zone_schedules` | on | Config package; runs the Rain Bird zones (section 5) |
+| Irrigation: heatwave third lawn run (7-10 Dec 2026) | `automation.irrigation_heatwave_third_lawn_run_7_10_dec_2026` | on | UI automation from the garden project; temporary extra lawn run for the heatwave, can be deleted after 2026-12-10 |
 | Update available - ask to install | `automation.update_available_ask_to_install` | on | Phone notification with Install / Not now; backs up first |
 | Water Tank: store reading from probe | `automation.water_tank_store_reading_after_measuring_window` | on | Every 10 min copies the probe level (`sensor.outside_water_tank_water_level`) into `input_number.water_tank_level`; at 05:30, 07:30, 19:30 and 22:30 also fires `water_tank_level_stored` (drives the low-level alert and the water balance). Skips while the probe reports a fault (2026-11-20) |
 | Water Tank: low level alert with fill option | `automation.water_tank_low_level_alert_with_fill_option` | on | After each stored reading below 20%, asks on the JDK phone to fill; Yes runs Rain Bird "Municipal Tank Input" for 30 min |
@@ -285,13 +301,22 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   came right after Home Assistant restarted itself following a config merge (Git pull restarts HA). Bulbs come back after power
   returns, but the wall switches, Ginny and similar devices lock up and need a power cycle. All switches and bulbs were back on
   2026-11-22 20:39. Proposed: apply config merges with a restart at 3 AM instead of straight away, and test it; waiting on Jacques's go.
+  Another house-wide blip at about 23:11 on 2026-12-03 (all Tuya devices unreachable for about a minute; Great Room bulbs missed
+  the off command; Living Room DL 2 stayed offline). Check the Deco logs for a reboot or channel change at that time.
+  2026-12-04 diagnosis: each Great Room gang 1 press cuts power to 22 bulbs until HA turns the switch back on, so they all rejoin
+  Wi-Fi at once (likely cause of the storms and delinking); the wall switches' own Wi-Fi also freezes (Great Room switch 11:40 on
+  2026-12-04). Waiting on Jacques: electrician to wire the bulbs to a permanent live (needs a neutral at the switch), wired Deco
+  backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Wi-Fi health automations added (section 6).
+  Jacques closed that thread on 2026-12-11 with these still open. Same day at 18:30 the **Main Bedroom wall switch's Wi-Fi froze**
+  (offline in Smart Life too). A press at 20:49 cut power to DL 1–5, and HA couldn't turn it back on. Fix: press the switch once
+  (its button works without Wi-Fi) or turn that breaker off for 10 s. Still offline at 04:52 on 2026-12-12 (thread open).
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
 - Water tank probe is live (2026-11-20, config PR #17); per-zone flow rates re-measured with it (config PRs #20/#21, 2026-11-22).
   The ESPHome `eyegas` entry is the LPG gas bridge: do not delete it.
 - Chandelier (Great Room, 6 bulbs): on 2026-12-01 four bulbs stayed dark even at 100% while all six reported on and online.
-  Likely failed LEDs or entities linked to bulbs in another fitting; waiting on Jacques's check (thread open).
+  Likely failed LEDs or entities linked to bulbs in another fitting. Jacques closed the thread on 2026-12-08 without a fix; raise it again if it recurs.
 - DHCP reservations for the bulbs and switches (plus the Mika baby monitor plug at .150): list at `tuya-local/dhcp-reservations.md` in the project files, for Jacques to add in the Deco app.
   The Tuya IoT Core free plan needs renewing every few months (error 28841002 means expired; renewed 2026-11-10). Since about
   2026-11-21 the watchdog's re-pairing fails with error 1108 ("uri path invalid"): renew or check the IoT project.
@@ -312,6 +337,13 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - NAS password moved to `secrets.yaml` (config PR #2), but it is still in git history: change the NAS password.
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
 - Aircon model number needed to choose a local integration.
+- Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
+  "last on". Resolved 2026-12-10 with the Night / Day mode toggle (config PR #30, tested). Since then the wall switch also
+  ignores a second "off" within 1 second (switch bounce), and a newer press cancels an earlier one that's still running. A bounce had
+  left only DL 1 on on 2026-12-10. Check that sound works in the baby camera's full player (not yet confirmed).
+- Xiaomi air fryer (2026-12-04): Marketplace "Xiaomi Air Fryer" v2.1.4 installed; QR sign-in failed, so waiting on Jacques to run
+  the Xiaomi cloud token extractor and send the fryer's IP and token (token goes in credentials.md only). Thread closed by Jacques
+  2026-12-11 without a token; pick it up again if he sends one.
 - GitHub token for Git pull expires about **2027-10-17** (1-year fine-grained PAT, Contents read/write,
   only `home-assistant-config`). Renew before then and paste the new one into the Git pull password field.
   Regenerated on 2026-10-17 after it appeared in a screenshot.
@@ -319,6 +351,13 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-12: Main Bedroom wall switch Wi-Fi froze on 2026-12-11 (bulbs unpowered; press the switch or cycle the breaker); Wi-Fi drops and air fryer threads closed by Jacques (items stay open).
+- 2026-12-11: Config PR #30 merged (Main Bedroom Night / Day mode on Main Dash); wall switch bounce fix; Guest Room renamed Mika's Room with its own Main Dash section, Aircon Light toggle and camera page.
+- 2026-12-10: HA now 2026.12.1; temporary heatwave lawn-run automation (garden project) listed.
+- 2026-12-09: Main Bedroom Night / Day mode (config PR #30 open); Study Aircon ESPHome config and setup guide; chandelier thread closed.
+- 2026-12-08: Main Bedroom half-on after a restart (fix proposed).
+- 2026-12-05: Wi-Fi health automations (alerts, bulb resync, drop log) and drop-out diagnosis; Xiaomi Air Fryer integration installed (setup pending).
+- 2026-12-04: Wi-Fi blip on 2026-12-03 23:11 noted under Wi-Fi drop-outs.
 - 2026-12-02: Config PRs #23 (irrigation logger fix) and #28 (garden reminders) merged; chandelier bulbs dark (open); ESP32 aircon parts ordered.
 - 2026-12-01: Garden reminders (`packages/irrigation_reminders.yaml`): Sunday 17:30 phone reminder to pick the week's irrigation plan, repeating until set (`input_button.irrigation_confirm_week_plan` / "Keep current plan"); lawn fertilise reminder 6 weeks after `input_datetime.lawn_last_fertilised`, repeating every 3 days until logged.
 - 2026-12-01: Home Energy Plan thread closed by Jacques (open item removed).
