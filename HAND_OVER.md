@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-12 (20:45)
+**Last updated:** 2026-12-17 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -17,7 +17,7 @@ The same file lives in both GitHub repositories and in the Claude project's shar
 | Item | Value |
 | --- | --- |
 | Owner | Jacques De Kock (GitHub `JacDK777`) |
-| Home Assistant version | 2026.12.1 (seen 2026-12-10) |
+| Home Assistant version | 2026.12.2 (seen 2026-12-16) |
 | Config folder in the Terminal & SSH add-on | `/homeassistant` (not `/config` on this version) |
 | Network | TP-Link Deco mesh (Deco app; login in credentials). LAN `192.168.68.x`; HA at `192.168.68.148:8123`; NAS at `192.168.0.153` |
 | Remote access | Home Assistant Cloud (Nabu Casa); URL in credentials |
@@ -175,8 +175,15 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   The water tank cards are on **House Stats → Water** and use the ESPHome probe (`sensor.outside_water_tank_*`) since 2026-11-20.
   - Old cloud **Tuya** integration is kept but most of its entities are disabled. Still enabled: Temp & Humidity
     Sensor (no local copy) and an unnamed A60 bulb.
-- **Samsung aircons (3)**: probably SmartThings (cloud). Local options depend on the model number
-  (climate_ip for older Wi-Fi units, ESPHome samsung_ac + RS485 for WindFree). Model number not yet given.
+- **Samsung WindFree aircons (3)** (Living Room 192.168.68.116, Main Bedroom .100, Mika's Room .106): since 2026-12-16 they run
+  locally through **LocalThings** (HACS `mbillow/localthings` v0.41.0; no key was needed for the ARA-WW-TP1-22 Wi-Fi boards).
+  Samsung ended free SmartThings API access on 2026-12-15 ("Quota exceeded"; the paid Developer Plan isn't offered in South Africa).
+  They kept their entity names, rooms and voice names. Room temperature/humidity headers and the Aircon Light tiles use the LocalThings
+  sensors and display-light switches. There's no live power reading, and the energy totals read "unknown", so Powercalc estimates stay.
+  Old entities end in `_smartthings`. Jacques needs to delete the SmartThings integration himself (Settings → Devices & services),
+  because the connector can't. Reserve .116/.100/.106 in the Deco. The **HW-S800B soundbar** (192.168.68.140) needs a pre-shared key
+  that LocalThings can't get, so it isn't in HA (the only route is the unofficial "smortthings" app; skipped). If LocalThings fails,
+  the fallback is ESPHome `esphome_samsung_ac` on the F1/F2 terminals (M5Stack ATOM Lite + RS485 base per unit).
 - **Comfee (Midea) aircon:** plan (2026-11-22) to control it locally with an ESP32 running ESPHome's Midea component on the
   unit's USB port (ESP32 WROOM DevKit, 4-channel 3.3V↔5V level shifter, USB-A plug; Jacques buys from Micro Robotics or
   ISP Home). Claude sends the wiring and ESPHome config once the parts arrive. As of 2026-11-27 it's a planned purchase: a
@@ -185,6 +192,9 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   2026-12-01. On 2026-12-08 the **Study Aircon** ESPHome config was created and validated in HA, and a setup guide was published
   ([Study aircon ESP32 setup guide](https://claude.ai/artifact/5vxKhw9mzr8TExkrEXW6GY)). The aircon's TX/RX pins are unconfirmed:
   if HA gets no data, swap the two pins in the config and push it over Wi-Fi (no resoldering).
+  **Installed (model Alliance Comfee FCMI-09) but not cooling on 2026-12-16:** the compressor runs and the display shows what is most
+  likely **EL 0C** (refrigerant leak). Jacques was told to leave it off and call the installer to check the service valves, flare
+  joints, vacuum and charge. Unit warranty goes through Alliance/Comfee SA (livecomfee.co.za). The ESP32 isn't connected yet.
 - **TCL TVs (3)** via Chromecast/DLNA: Living Room TCL TV at 192.168.68.101, Bedroom TV at 192.168.68.167. Cast can turn
   them off but not on (they drop off Wi-Fi in standby). **Android TV Remote** integration is now added for both
   (`remote.living_room_tcl_tv` / `media_player.living_room_tcl_tv_2`, `remote.bedroom_tv` / `media_player.bedroom_tv`).
@@ -344,7 +354,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - `configuration.yaml` still references `samsungtv_tizen` (not installed) with placeholder host/MAC.
 - NAS password moved to `secrets.yaml` (config PR #2), but it is still in git history: change the NAS password.
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
-- Aircon model number needed to choose a local integration.
+- Comfee study aircon not cooling (EL 0C, installer call-out); SmartThings integration still to delete; Samsung aircon IPs to reserve.
 - Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
   "last on". Resolved 2026-12-10 with the Night / Day mode toggle (config PR #30, tested). Since then the wall switch also
   ignores a second "off" within 1 second (switch bounce), and a newer press cancels an earlier one that's still running. A bounce had
@@ -359,6 +369,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-17: Samsung aircons moved from SmartThings (paid-only since 2026-12-15) to LocalThings; soundbar not possible; HA 2026.12.2; Comfee study aircon installed, not cooling (EL 0C).
 - 2026-12-12: Alfred 0.19.0–0.19.4 (Deco Wi-Fi report, 2026-12-05) added to the doc; it had been missed.
 - 2026-12-12: Mika's Room camera replaced by a Jooan camera (Cam720 app): Generic Camera `camera.192_168_68_166` (RTSP `/live/ch00_0`, IP 192.168.68.166). HA ONVIF setup fails (ActionNotSupported), so pan/tilt is direct SOAP to `:8899/onvif/ptz_service` in `packages/mika_camera_ptz.yaml` (`script.mika_camera_nudge`; profile token and camera password live in UI helpers, not in git). Zoom is digital (Advanced Camera Card).
 - 2026-12-12: Main Bedroom wall switch Wi-Fi froze on 2026-12-11 (bulbs unpowered; press the switch or cycle the breaker); Wi-Fi drops and air fryer threads closed by Jacques (items stay open).
