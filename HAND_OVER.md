@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-17 (04:55)
+**Last updated:** 2026-12-18 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -100,6 +100,10 @@ The same file lives in both GitHub repositories and in the Claude project's shar
 - **Standing rule (Jacques, 2026-11-06): after Jacques merges an Alfred PR, Claude installs the update itself** (`update.install` on
   `update.alfred_update` with the merge commit, then restart HA) without asking. HA 2026.11 replaced HACS with the built-in
   Marketplace, which blocks installs until its warning is accepted once in the UI.
+- **Restart rule (Jacques, 2026-12-17; overrides the restart part above): no restarts during the day.** HA restarts only at
+  02:00 SAST (`automation.daily_home_assistant_restart_2_am`). Merges and Alfred installs happen during the day and load at 2 AM.
+  If a YAML change must apply sooner, use reload actions instead. Plan tests and calibrations around 02:00–02:10. The Git pull add-on's
+  **auto_restart must be off** (Jacques to set in its Configuration, because the tools can't change add-on options); until it is, a config merge still restarts HA.
 - **Standing rule (Jacques, 2026-11-07): always give the best possible fix, even an unconventional one.** Before asking Jacques
   to do something by hand (Smart Life app, HA UI), check whether Claude can do it: hidden or disabled entities (for example
   the Tuya cloud `select.*_power_on_behavior`), the Tuya cloud API via HA, or a new Alfred tool in a PR. Offer that first.
@@ -180,8 +184,7 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   Samsung ended free SmartThings API access on 2026-12-15 ("Quota exceeded"; the paid Developer Plan isn't offered in South Africa).
   They kept their entity names, rooms and voice names. Room temperature/humidity headers and the Aircon Light tiles use the LocalThings
   sensors and display-light switches. There's no live power reading, and the energy totals read "unknown", so Powercalc estimates stay.
-  Old entities end in `_smartthings`. Jacques needs to delete the SmartThings integration himself (Settings → Devices & services),
-  because the connector can't. Reserve .116/.100/.106 in the Deco. The **HW-S800B soundbar** (192.168.68.140) needs a pre-shared key
+  The SmartThings integration was deleted by 2026-12-18. Reserve .116/.100/.106 in the Deco. The **HW-S800B soundbar** (192.168.68.140) needs a pre-shared key
   that LocalThings can't get, so it isn't in HA (the only route is the unofficial "smortthings" app; skipped). If LocalThings fails,
   the fallback is ESPHome `esphome_samsung_ac` on the F1/F2 terminals (M5Stack ATOM Lite + RS485 base per unit).
 - **Comfee (Midea) aircon:** plan (2026-11-22) to control it locally with an ESP32 running ESPHome's Midea component on the
@@ -272,6 +275,8 @@ All automations point at Tuya Local entities (repointed 2026-10-18).
 | Wall switches act as buttons (keep bulbs powered) | `automation.great_room_switch_acts_as_a_button_keep_bulbs_powered` | on | When one of those three switches turns off, turns it straight back on and toggles its bulbs: if any were on, saves them in `scene.last_on_<switch>` and turns all off; if all were off, restores that scene (if none is saved, e.g. after a restart, it uses `scene.great_room_default`). Bulbs blink briefly on each press because the relay cuts power for a moment. Disable to get the old behaviour (added 2026-11-16) |
 | Tania's office switch acts as a button (keep bulb powered) | `automation.tania_s_office_switch_acts_as_a_button_keep_bulb_powered` | on | Config package; toggles Tania Office Light LB 1 at once on each press (added 2026-11-18) |
 | Light switches: seed remembered state with room defaults | `automation.light_switches_seed_remembered_state_with_room_defaults` | on | Config package; after a restart, fills `scene.last_on_*` with room defaults |
+| Daily Home Assistant restart (2 AM) | `automation.daily_home_assistant_restart_2_am` | on | The only planned HA restart, 02:00 daily (2026-12-17) |
+| Restart guard: reconnect devices after a restart | `automation.restart_guard_reconnect_devices_after_a_restart` | on | Reloads Tuya Local entries still unconnected 3 and 8 min after HA starts, then leaves a notification (`restart_guard`) listing any still offline at 10 min (2026-12-17) |
 | Git pull: restart if stopped | `automation.git_pull_restart_if_stopped` | on | Starts the Git pull add-on again when it has been stopped 15 min (it exits when GitHub is unreachable; it was stopped 20 Nov 11:20 to 21 Nov 05:37). Also checks every 30 min (added 2026-11-21) |
 | Wi-Fi health: log Tuya dropouts | `automation.wi_fi_health_log_tuya_dropouts` | on | Logbook entry for every Tuya drop; feeds the "Tuya devices offline" sensor (added 2026-12-04) |
 | Wi-Fi health: wall switch stuck offline | `automation.wi_fi_health_wall_switch_stuck_offline` | on | Phone alert when a wall switch is offline 5 min (also checked 5 min after an HA restart); clears itself on reconnect (2026-12-04) |
@@ -318,7 +323,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - Wi-Fi drop-outs: on 2026-11-21 and 2026-11-22 (17:52) many Tuya devices (wall switches, bulbs, Ginny) dropped at once. Both drops
   came right after Home Assistant restarted itself following a config merge (Git pull restarts HA). Bulbs come back after power
   returns, but the wall switches, Ginny and similar devices lock up and need a power cycle. All switches and bulbs were back on
-  2026-11-22 20:39. Proposed: apply config merges with a restart at 3 AM instead of straight away, and test it; waiting on Jacques's go.
+  2026-11-22 20:39. Since 2026-12-17 HA restarts only at 2 AM (restart rule, section 2).
   Another house-wide blip at about 23:11 on 2026-12-03 (all Tuya devices unreachable for about a minute; Great Room bulbs missed
   the off command; Living Room DL 2 stayed offline). Check the Deco logs for a reboot or channel change at that time.
   2026-12-04 diagnosis: each Great Room gang 1 press cuts power to 22 bulbs until HA turns the switch back on, so they all rejoin
@@ -327,7 +332,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   backhaul, reserve HA's address 192.168.68.148, Deco model (its app has no channel setting). Alfred's Wi-Fi report (0.19.x, section 2) reads the Deco directly now. Wi-Fi health automations added (section 6).
   Jacques closed that thread on 2026-12-11 with these still open. Same day at 18:30 the **Main Bedroom wall switch's Wi-Fi froze**
   (offline in Smart Life too). A press at 20:49 cut power to DL 1–5, and HA couldn't turn it back on. Fix: press the switch once
-  (its button works without Wi-Fi) or turn that breaker off for 10 s. Still offline at 20:40 on 2026-12-12 (thread open).
+  (its button works without Wi-Fi) or turn that breaker off for 10 s. It froze again at 22:47 on 2026-12-16 and was back online by 03:36 on 2026-12-18.
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
@@ -354,7 +359,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - `configuration.yaml` still references `samsungtv_tizen` (not installed) with placeholder host/MAC.
 - NAS password moved to `secrets.yaml` (config PR #2), but it is still in git history: change the NAS password.
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
-- Comfee study aircon not cooling (EL 0C, installer call-out); SmartThings integration still to delete; Samsung aircon IPs to reserve.
+- Comfee study aircon not cooling (EL 0C, installer call-out); Samsung aircon IPs to reserve; Git pull auto_restart to switch off.
 - Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
   "last on". Resolved 2026-12-10 with the Night / Day mode toggle (config PR #30, tested). Since then the wall switch also
   ignores a second "off" within 1 second (switch bounce), and a newer press cancels an earlier one that's still running. A bounce had
@@ -369,6 +374,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-18: Restart rule (only the 2 AM daily restart) with Restart guard automation; wall-switch retries now stop after a manual change; SmartThings deleted; Main Bedroom switch back online.
 - 2026-12-17: Samsung aircons moved from SmartThings (paid-only since 2026-12-15) to LocalThings; soundbar not possible; HA 2026.12.2; Comfee study aircon installed, not cooling (EL 0C).
 - 2026-12-12: Alfred 0.19.0–0.19.4 (Deco Wi-Fi report, 2026-12-05) added to the doc; it had been missed.
 - 2026-12-12: Mika's Room camera replaced by a Jooan camera (Cam720 app): Generic Camera `camera.192_168_68_166` (RTSP `/live/ch00_0`, IP 192.168.68.166). HA ONVIF setup fails (ActionNotSupported), so pan/tilt is direct SOAP to `:8899/onvif/ptz_service` in `packages/mika_camera_ptz.yaml` (`script.mika_camera_nudge`; profile token and camera password live in UI helpers, not in git). Zoom is digital (Advanced Camera Card).
