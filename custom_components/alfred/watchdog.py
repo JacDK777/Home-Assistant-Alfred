@@ -23,19 +23,27 @@ The watchdog remembers what it did. When an entry comes back after a repair the
 repair is counted as a fix for that integration; an integration that has had
 several repairs and never come back from one is no longer repaired automatically
 and only reported. After a few failed attempts Alfred raises a notification in
-Home Assistant saying what is down and what it tried.
+Home Assistant saying what is down, what it tried and the most likely cause, and
+can send the same to a phone (night-time messages wait for the morning). One
+outage gets a limited number of reloads; after that the watchdog only waits for
+the device to come back.
+
+Entities left over from devices an integration no longer provides (Home
+Assistant shows them as restored while their integration runs fine) are not
+outages: they are listed so they can be removed, and never reloaded.
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
+    ATTR_RESTORED,
     EVENT_STATE_CHANGED,
     STATE_OFF,
     STATE_ON,
@@ -72,6 +80,35 @@ FEED_MIN_SEEN = 2
 TAUGHT = 100
 # Spread reloads out when a lot goes down at once (a Wi-Fi or power outage).
 MAX_RELOADS_PER_CHECK = 5
+# Reloads for one outage; after that the watchdog waits for the device.
+MAX_RELOADS_PER_OUTAGE = 6
+# Phone notifications raised in this window are sent when it ends.
+QUIET_START = time(22, 0)
+QUIET_END = time(6, 30)
+
+# Bluetooth integrations: a device drops out when it is out of range of every
+# Bluetooth adapter and proxy, or its battery is flat.
+BLUETOOTH_DOMAINS = frozenset(
+    {
+        "bluemaestro",
+        "bthome",
+        "govee_ble",
+        "ibeacon",
+        "inkbird",
+        "led_ble",
+        "mopeka",
+        "oralb",
+        "qingping",
+        "sensirion_ble",
+        "sensorpush",
+        "switchbot",
+        "thermobeacon",
+        "thermopro",
+        "xiaomi_ble",
+        "yalexs_ble",
+    }
+)
+AUTH_WORDS = ("auth", "credential", "password", "token", "login", "sign in")
 
 # Devices from these integrations are unavailable whenever they are switched
 # off or away from home (TVs in standby, phones), which is normal.
@@ -135,9 +172,17 @@ def _parse(value: str | None) -> datetime | None:
 class Watchdog:
     """Keeps track of unavailable integrations and repairs them."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, notify_service: str | None = None) -> None:
         """Initialize the watchdog."""
         self.hass = hass
+        # notify action (without "notify.") that also gets the notifications.
+        self.notify_service = (notify_service or "").strip().removeprefix(
+            "notify."
+        ) or None
+        # Phone notifications waiting for the end of quiet hours.
+        self.pending_notices: list[dict[str, str]] = []
+        # entry_id -> leftover entities the running integration no longer has.
+        self.orphans: dict[str, list[str]] = {}
         self._store: storage.Store[dict[str, Any]] = storage.Store(
             hass, STORAGE_VERSION, STORAGE_KEY
         )
@@ -177,6 +222,7 @@ class Watchdog:
             if entity_id.startswith("light.")
         }
         self.last_pairing = data.get("last_pairing")
+        self.pending_notices = data.get("pending_notices", [])
 
     def _data(self) -> dict[str, Any]:
         return {
@@ -186,6 +232,7 @@ class Watchdog:
             "learned": self.learned,
             "feeds": self.feeds,
             "last_pairing": self.last_pairing,
+            "pending_notices": self.pending_notices,
         }
 
     def _save(self) -> None:
@@ -309,11 +356,19 @@ class Watchdog:
                 return True
         return False
 
-    def unavailable_by_entry(self) -> dict[str, list[str]]:
-        """Entities unavailable for longer than the grace period, by config entry."""
+    def unavailable_by_entry(
+        self, grace: timedelta = GRACE_PERIOD
+    ) -> dict[str, list[str]]:
+        """Entities unavailable for longer than `grace`, by config entry.
+
+        Leftover entities (restored while their integration is loaded) are
+        collected in `orphans` instead.
+        """
         now = dt_util.utcnow()
         entities = er.async_get(self.hass)
         found: dict[str, list[str]] = {}
+        orphans: dict[str, list[str]] = {}
+        loaded: dict[str, bool] = {}
         device_feeds = self._device_feeds()
         for entity in entities.entities.values():
             if (
@@ -325,14 +380,25 @@ class Watchdog:
             ):
                 continue
             state = self.hass.states.get(entity.entity_id)
-            if (
-                state is None
-                or state.state != STATE_UNAVAILABLE
-                or now - state.last_changed < GRACE_PERIOD
-                or self._powered_off(entity, device_feeds)
+            if state is None or state.state != STATE_UNAVAILABLE:
+                continue
+            entry_id = entity.config_entry_id
+            if state.attributes.get(ATTR_RESTORED):
+                if entry_id not in loaded:
+                    entry = self.hass.config_entries.async_get_entry(entry_id)
+                    loaded[entry_id] = (
+                        entry is not None and entry.state is ConfigEntryState.LOADED
+                    )
+                if loaded[entry_id]:
+                    # The integration runs but no longer provides this entity.
+                    orphans.setdefault(entry_id, []).append(entity.entity_id)
+                    continue
+            if now - state.last_changed < grace or self._powered_off(
+                entity, device_feeds
             ):
                 continue
-            found.setdefault(entity.config_entry_id, []).append(entity.entity_id)
+            found.setdefault(entry_id, []).append(entity.entity_id)
+        self.orphans = orphans
         return found
 
     async def async_check(self) -> None:
@@ -359,16 +425,21 @@ class Watchdog:
         ):
             found = await async_scan_tuya_local(self.hass)
             await async_follow_tuya_local_ips(self.hass, found)
+        # Recovered means nothing of the entry is unavailable any more. Right
+        # after a restart every entity looks freshly unavailable (inside the
+        # grace period), which must not count as a recovery.
+        still_down = self.unavailable_by_entry(timedelta(0))
         down = self.unavailable_by_entry()
         now = dt_util.utcnow()
         changed = False
 
         for entry_id in list(self.issues):
-            if entry_id in down:
+            if entry_id in down or entry_id in still_down:
                 continue
             issue = self.issues.pop(entry_id)
             changed = True
             persistent_notification.async_dismiss(self.hass, _notification_id(entry_id))
+            self._drop_pending_notice(entry_id)
             entry = self.hass.config_entries.async_get_entry(entry_id)
             if entry is None:
                 continue
@@ -381,6 +452,8 @@ class Watchdog:
                 LOGGER.info("Watchdog: %s is back after a reload", entry.title)
             else:
                 self._log(entry, "none", "recovered on its own")
+        if self._flush_pending_notices(now):
+            changed = True
 
         reloads = 0
         to_pair: list[tuple[Any, dict[str, Any]]] = []
@@ -429,6 +502,17 @@ class Watchdog:
                         else:
                             self._notify(entry, issue)
                     continue
+            if issue["attempts"] >= MAX_RELOADS_PER_OUTAGE:
+                skipped = (
+                    f"reloaded {issue['attempts']} times in this outage without "
+                    "success, so the watchdog is waiting for it to come back"
+                )
+                if issue.get("skipped") != skipped:
+                    issue["skipped"] = skipped
+                    issue.pop("next_attempt", None)
+                    changed = True
+                self._notify(entry, issue)
+                continue
             if reloads >= MAX_RELOADS_PER_CHECK:
                 continue
             issue.pop("skipped", None)
@@ -547,25 +631,116 @@ class Watchdog:
             tried = f"Alfred reloaded it {issue['attempts']} times without success"
         else:
             tried = "Alfred stopped reloading it because that has never helped"
+        cause = self.likely_cause(entry, issue)
+        message = (
+            f"{entry.title} ({entry.domain}) has been unavailable since "
+            f"{_local(issue['down_since'])}. {tried}. {cause} Unavailable: "
+            f"{', '.join(issue['entities'])}. Ask Alfred to ignore it if "
+            "this is expected."
+        )
         persistent_notification.async_create(
             self.hass,
-            (
-                f"{entry.title} ({entry.domain}) has been unavailable since "
-                f"{_local(issue['down_since'])}. {tried}. Unavailable: "
-                f"{', '.join(issue['entities'])}. Ask Alfred to ignore it if "
-                "this is expected."
-            ),
+            message,
             title="Alfred watchdog",
             notification_id=_notification_id(entry.entry_id),
         )
+        if self.notify_service:
+            notice = {
+                "entry_id": entry.entry_id,
+                "title": f"Alfred: {entry.title} is down",
+                "message": f"{tried}. {cause}",
+            }
+            if _quiet_hours(dt_util.utcnow()):
+                self._drop_pending_notice(entry.entry_id)
+                self.pending_notices.append(notice)
+            else:
+                self._send(notice)
+
+    def likely_cause(self, entry: Any, issue: dict[str, Any]) -> str:
+        """The most likely reason this entry is down, in one sentence."""
+        reason = (entry.reason or "").lower()
+        if entry.state is ConfigEntryState.SETUP_ERROR or any(
+            word in reason for word in AUTH_WORDS
+        ):
+            return (
+                "Its sign-in or setup has failed, so it most likely needs to be "
+                "reconfigured in Settings > Devices & services."
+            )
+        if entry.domain == TUYA_LOCAL and issue.get("skipped") == (
+            "the device is not on the network"
+        ):
+            if issue.get("pair_attempts"):
+                return (
+                    "It stays silent while its wall switch is on, so it may have "
+                    "failed or be stuck in pairing mode."
+                )
+            return (
+                "It is not announcing itself on the network, so it most likely "
+                "has no power (its switch or plug is off) or its Wi-Fi has "
+                "frozen; switching it off and on at the wall usually helps."
+            )
+        if entry.domain in BLUETOOTH_DOMAINS:
+            return (
+                "No Bluetooth adapter or proxy can hear it, so it is most likely "
+                "out of range or its battery is flat."
+            )
+        if entry.state is not ConfigEntryState.LOADED:
+            return (
+                "Home Assistant can't reach it, so it is most likely switched off "
+                "or unplugged, or has a new network address."
+            )
+        return (
+            "Its integration is running but reports the device offline, so check "
+            "the device itself, its power and its own app."
+        )
+
+    def _send(self, notice: dict[str, str]) -> None:
+        """Send a notification to the configured phone."""
+        service = self.notify_service
+        if not service or not self.hass.services.has_service("notify", service):
+            LOGGER.warning("Watchdog: notify.%s does not exist", service)
+            return
+
+        async def _async_send() -> None:
+            try:
+                await self.hass.services.async_call(
+                    "notify",
+                    service,
+                    {"title": notice["title"], "message": notice["message"]},
+                    blocking=True,
+                )
+            except (HomeAssistantError, ValueError) as err:
+                LOGGER.warning("Watchdog could not notify %s: %s", service, err)
+
+        self.hass.async_create_task(_async_send(), "Alfred watchdog notify")
+
+    def _drop_pending_notice(self, entry_id: str) -> None:
+        self.pending_notices = [
+            notice
+            for notice in self.pending_notices
+            if notice.get("entry_id") != entry_id
+        ]
+
+    def _flush_pending_notices(self, now: datetime) -> bool:
+        """Send the notices held back overnight; True when there were any."""
+        if not self.pending_notices or _quiet_hours(now):
+            return False
+        for notice in self.pending_notices:
+            # Only what is still down: the rest sorted itself out overnight.
+            if notice.get("entry_id") in self.issues:
+                self._send(notice)
+        self.pending_notices = []
+        return True
 
     def status(self) -> dict[str, Any]:
         """What the watchdog is tracking, has done and has learned."""
+        issues = []
+        for entry_id, issue in self.issues.items():
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            cause = self.likely_cause(entry, issue) if entry else None
+            issues.append({"entry_id": entry_id, **issue, "likely_cause": cause})
         return {
-            "issues": [
-                {"entry_id": entry_id, **issue}
-                for entry_id, issue in self.issues.items()
-            ],
+            "issues": issues,
             "history": list(reversed(self.history[-20:])),
             "learned": self.learned,
             "ignored": sorted(self.ignored),
@@ -575,6 +750,12 @@ class Watchdog:
                 if (switch := self.feed_of(entity_id))
             },
             "ignored_integrations": sorted(SKIPPED_DOMAINS - {DOMAIN}),
+            "leftover_entities": {
+                entry_id: sorted(entity_ids)
+                for entry_id, entity_ids in self.orphans.items()
+            },
+            "phone_notifications": self.notify_service,
+            "held_until_morning": len(self.pending_notices),
         }
 
 
@@ -633,6 +814,11 @@ def _local(value: str) -> str:
     return dt_util.as_local(when).strftime("%-d %b %H:%M") if when else value
 
 
+def _quiet_hours(now: datetime) -> bool:
+    local = dt_util.as_local(now).time()
+    return local >= QUIET_START or local < QUIET_END
+
+
 def _notification_id(entry_id: str) -> str:
     return f"{DOMAIN}_watchdog_{entry_id}"
 
@@ -642,9 +828,11 @@ def async_get_watchdog(hass: HomeAssistant) -> Watchdog | None:
     return hass.data.get(STORAGE_KEY)
 
 
-async def async_start_watchdog(hass: HomeAssistant) -> Callable[[], None]:
+async def async_start_watchdog(
+    hass: HomeAssistant, notify_service: str | None = None
+) -> Callable[[], None]:
     """Start the watchdog; return a stop callback."""
-    watchdog = Watchdog(hass)
+    watchdog = Watchdog(hass, notify_service)
     await watchdog.async_load()
     hass.data[STORAGE_KEY] = watchdog
 

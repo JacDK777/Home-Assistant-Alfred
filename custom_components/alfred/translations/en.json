@@ -43,7 +43,8 @@
           "tuya_access_secret": "Tuya Access Secret",
           "tuya_data_center": "Tuya data center",
           "wifi_ssid": "Wi-Fi name",
-          "wifi_password": "Wi-Fi password"
+          "wifi_password": "Wi-Fi password",
+          "notify_service": "Phone notifications"
         },
         "data_description": {
           "prompt": "Alfred's personality and rules. Supports templates.",
@@ -57,7 +58,8 @@
           "tuya_access_secret": "From the same Overview tab.",
           "tuya_data_center": "The data center you chose for the cloud project.",
           "wifi_ssid": "The 2.4 GHz Wi-Fi network re-added devices join.",
-          "wifi_password": "Its password. Only sent to devices that are in pairing mode."
+          "wifi_password": "Its password. Only sent to devices that are in pairing mode.",
+          "notify_service": "Optional. A notify action such as notify.mobile_app_your_phone. The watchdog sends what it could not fix there too; messages between 10 pm and 6:30 am wait until the morning."
         }
       }
     }

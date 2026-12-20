@@ -19,6 +19,7 @@ CONF_TUYA_ACCESS_SECRET = "tuya_access_secret"
 CONF_TUYA_DATA_CENTER = "tuya_data_center"
 CONF_WIFI_SSID = "wifi_ssid"
 CONF_WIFI_PASSWORD = "wifi_password"
+CONF_NOTIFY_SERVICE = "notify_service"
 TUYA_DATA_CENTERS = ["eu", "weu", "us", "eus", "cn", "in"]
 
 DEFAULT_CHAT_MODEL = "claude-haiku-5-5"

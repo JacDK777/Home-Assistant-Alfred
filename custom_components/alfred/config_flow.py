@@ -39,6 +39,7 @@ from .const import (
     CONF_GITHUB_REPO,
     CONF_GITHUB_TOKEN,
     CONF_MAX_TOKENS,
+    CONF_NOTIFY_SERVICE,
     CONF_PROMPT,
     CONF_TUYA_ACCESS_ID,
     CONF_TUYA_ACCESS_SECRET,
@@ -167,6 +168,8 @@ class AlfredOptionsFlow(OptionsFlow):
         if user_input is not None:
             if not user_input.get(CONF_LLM_HASS_API):
                 user_input.pop(CONF_LLM_HASS_API, None)
+            if not (user_input.get(CONF_NOTIFY_SERVICE) or "").strip():
+                user_input.pop(CONF_NOTIFY_SERVICE, None)
             return self.async_create_entry(data=user_input)
 
         options = {**DEFAULT_OPTIONS, **self.config_entry.options}
@@ -254,6 +257,10 @@ class AlfredOptionsFlow(OptionsFlow):
                     CONF_WIFI_PASSWORD,
                     description={"suggested_value": options.get(CONF_WIFI_PASSWORD)},
                 ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+                vol.Optional(
+                    CONF_NOTIFY_SERVICE,
+                    description={"suggested_value": options.get(CONF_NOTIFY_SERVICE)},
+                ): TextSelector(),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

@@ -1,21 +1,27 @@
 """Tests for Alfred's watchdog."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    MockUser,
+    async_mock_service,
+)
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er, llm
+from homeassistant.util import dt as dt_util
 
 from custom_components.alfred.admin import ADMIN_API_ID
 from custom_components.alfred.watchdog import (
     GIVE_UP_AFTER_TRIES,
     GRACE_PERIOD,
+    MAX_RELOADS_PER_OUTAGE,
     NOTIFY_AFTER_ATTEMPTS,
     async_get_watchdog,
 )
@@ -446,3 +452,168 @@ async def test_leaves_a_tv_alone_when_unsure(hass: HomeAssistant, setup_alfred) 
     for domain in ("androidtv", "androidtv_remote"):
         for entry in hass.config_entries.async_entries(domain):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_restart_is_not_a_recovery(
+    hass: HomeAssistant, setup_alfred, freezer, reload
+) -> None:
+    """After a restart a down entity looks freshly unavailable; it is still down."""
+    watchdog = async_get_watchdog(hass)
+    hub = MockConfigEntry(domain="rainbird", title="Rain Bird")
+    hub.add_to_hass(hass)
+    zone = _entity(hass, hub, "zone_1", "unavailable")
+    freezer.tick(GRACE_PERIOD)
+    await watchdog.async_check()
+    assert watchdog.issues[hub.entry_id]["attempts"] == 1
+
+    # A restart restores the entity with a fresh last_changed.
+    hass.states.async_remove(zone)
+    hass.states.async_set(zone, "unavailable")
+    await watchdog.async_check()
+    assert watchdog.issues[hub.entry_id]["attempts"] == 1
+    assert watchdog.learned["rainbird"]["fixes"] == 0
+    assert [h["outcome"] for h in watchdog.history] == ["reloaded, now not_loaded"]
+
+
+async def test_leftover_entities_are_not_outages(
+    hass: HomeAssistant, setup_alfred, freezer, reload
+) -> None:
+    """A restored entity of a running integration is listed, not reloaded."""
+    watchdog = async_get_watchdog(hass)
+    hub = MockConfigEntry(domain="demo", title="Ring", state=ConfigEntryState.LOADED)
+    hub.add_to_hass(hass)
+    old = _entity(hass, hub, "old_chime", "unavailable")
+    hass.states.async_set(old, "unavailable", {"restored": True})
+    _entity(hass, hub, "doorbell", "on")
+    freezer.tick(GRACE_PERIOD)
+    await watchdog.async_check()
+    reload.assert_not_called()
+    assert watchdog.issues == {}
+    assert watchdog.status()["leftover_entities"] == {hub.entry_id: [old]}
+
+    # While the integration itself is down, restored entities are an outage.
+    stuck = MockConfigEntry(
+        domain="rainbird", title="Rain Bird", state=ConfigEntryState.SETUP_RETRY
+    )
+    stuck.add_to_hass(hass)
+    zone = _entity(hass, stuck, "zone_1", "unavailable")
+    hass.states.async_set(zone, "unavailable", {"restored": True})
+    freezer.tick(GRACE_PERIOD)
+    await watchdog.async_check()
+    reload.assert_called_once_with(stuck.entry_id)
+    cause = watchdog.status()["issues"][0]["likely_cause"]
+    assert cause.startswith("Home Assistant can't reach it")
+
+
+async def test_stops_reloading_after_an_outage_limit(
+    hass: HomeAssistant, setup_alfred, freezer, reload
+) -> None:
+    """One outage gets a limited number of reloads, then the watchdog waits."""
+    watchdog = async_get_watchdog(hass)
+    watchdog.learned["rainbird"] = {"tries": 20, "fixes": 5}
+    hub = MockConfigEntry(domain="rainbird", title="Rain Bird")
+    hub.add_to_hass(hass)
+    _entity(hass, hub, "zone_1", "unavailable")
+    freezer.tick(GRACE_PERIOD)
+    for _ in range(MAX_RELOADS_PER_OUTAGE + 3):
+        await watchdog.async_check()
+        freezer.tick(timedelta(hours=7))
+    assert reload.call_count == MAX_RELOADS_PER_OUTAGE
+    issue = watchdog.issues[hub.entry_id]
+    assert "waiting for it to come back" in issue["skipped"]
+    assert issue["notified"]
+
+
+async def test_phone_notification_waits_for_morning(
+    hass: HomeAssistant, setup_alfred, freezer, reload
+) -> None:
+    """Notifications go to the phone too; night-time ones wait for the morning."""
+    calls = async_mock_service(hass, "notify", "mobile_app_phone")
+    watchdog = async_get_watchdog(hass)
+    watchdog.notify_service = "mobile_app_phone"
+    freezer.move_to(
+        dt_util.as_utc(
+            datetime(2026, 12, 20, 21, 0, tzinfo=dt_util.get_default_time_zone())
+        )
+    )
+    hub = MockConfigEntry(domain="rainbird", title="Rain Bird")
+    hub.add_to_hass(hass)
+    _entity(hass, hub, "zone_1", "unavailable")
+    freezer.tick(GRACE_PERIOD)
+    for pause in (timedelta(0), timedelta(minutes=10), timedelta(minutes=30)):
+        freezer.tick(pause)
+        await watchdog.async_check()
+    await hass.async_block_till_done()
+    # The third reload failed at 9:50 pm: before quiet hours.
+    assert len(calls) == 1
+    assert calls[0].data["title"] == "Alfred: Rain Bird is down"
+    assert "reloaded it 3 times" in calls[0].data["message"]
+
+    other = MockConfigEntry(domain="nuki", title="Front door")
+    other.add_to_hass(hass)
+    watchdog.learned["nuki"] = {"tries": 0, "fixes": 0}
+    _entity(hass, other, "lock", "unavailable")
+    freezer.move_to(
+        dt_util.as_utc(
+            datetime(2026, 12, 20, 23, 0, tzinfo=dt_util.get_default_time_zone())
+        )
+    )
+    for pause in (timedelta(0), timedelta(minutes=10), timedelta(minutes=30)):
+        freezer.tick(pause)
+        await watchdog.async_check()
+    await hass.async_block_till_done()
+    assert len(calls) == 1
+    assert watchdog.status()["held_until_morning"] == 1
+
+    freezer.move_to(
+        dt_util.as_utc(
+            datetime(2026, 12, 21, 6, 45, tzinfo=dt_util.get_default_time_zone())
+        )
+    )
+    await watchdog.async_check()
+    await hass.async_block_till_done()
+    assert [call.data["title"] for call in calls] == [
+        "Alfred: Rain Bird is down",
+        "Alfred: Front door is down",
+    ]
+    assert watchdog.pending_notices == []
+
+
+async def test_home_health_tool(
+    hass: HomeAssistant, setup_alfred, hass_admin_user: MockUser, freezer, reload
+) -> None:
+    """get_home_health sums up faults, outages, repairs and leftovers."""
+    api = await llm.async_get_api(
+        hass,
+        ADMIN_API_ID,
+        llm.LLMContext(
+            platform="alfred",
+            context=Context(user_id=hass_admin_user.id),
+            language="en",
+            assistant="conversation",
+            device_id=None,
+        ),
+    )
+
+    async def health():
+        result = await api.async_call_tool(
+            llm.ToolInput(tool_name="get_home_health", tool_args={})
+        )
+        return getattr(result, "data", result)
+
+    assert (await health())["faults"] == "the home health sensor is not set up"
+    hass.states.async_set(
+        "sensor.alfred_open_faults", "1", {"faults": ["Grow domes plug is offline"]}
+    )
+    hub = MockConfigEntry(domain="rainbird", title="Rain Bird")
+    hub.add_to_hass(hass)
+    _entity(hass, hub, "zone_1", "unavailable")
+    freezer.tick(GRACE_PERIOD)
+    await async_get_watchdog(hass).async_check()
+    result = await health()
+    assert result["faults"] == ["Grow domes plug is offline"]
+    assert result["watchdog"][0]["name"] == "Rain Bird"
+    assert result["watchdog"][0]["reloads"] == 1
+    assert result["watchdog"][0]["likely_cause"]
+    assert result["leftover_entities"] == 0
+    assert isinstance(result["repairs"], list)

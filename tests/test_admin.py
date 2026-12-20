@@ -118,6 +118,7 @@ async def test_admin_tools_only_for_admins(
         "check_tuya_local_devices",
         "update_tuya_local_device",
         "add_tuya_local_device",
+        "get_home_health",
         "get_watchdog_status",
         "get_wifi_report",
         "set_watchdog_ignore",
