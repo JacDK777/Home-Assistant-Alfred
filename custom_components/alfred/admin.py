@@ -31,6 +31,7 @@ from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
     entity_registry as er,
+    issue_registry as ir,
     llm,
     storage,
 )
@@ -1880,8 +1881,10 @@ class GetWatchdogStatusTool(AdminTool):
         "get their IP address and local key followed, and are left alone while "
         "they have no power). This returns the entries it is working on "
         "(entities, attempts, next attempt, why it skipped), its recent actions "
-        "and outcomes, how often reloading has fixed each integration, and what "
-        "it ignores. Use it when asked why something is unavailable or what "
+        "and outcomes, how often reloading has fixed each integration, what "
+        "it ignores, the likely cause of each outage, and leftover entities "
+        "(restored, no longer provided by their running integration) that can "
+        "be removed. Use it when asked why something is unavailable or what "
         "Alfred has repaired."
     )
 
@@ -1889,6 +1892,66 @@ class GetWatchdogStatusTool(AdminTool):
         self, hass: HomeAssistant, args: dict[str, Any]
     ) -> JsonObjectType:
         return _watchdog(hass).status()
+
+
+HEALTH_SENSOR = "sensor.alfred_open_faults"
+
+
+class GetHomeHealthTool(AdminTool):
+    """Say what is wrong in the home right now, and why."""
+
+    name = "get_home_health"
+    description = (
+        "A health check of the whole home: what is wrong right now and the most "
+        "likely reason. Returns the open faults from the home health sensor "
+        "(devices offline, wall switches off that should be on, sensors that "
+        "stopped reporting, flat batteries), the integrations the watchdog is "
+        "repairing with what it tried and the likely cause, Home Assistant "
+        "repairs waiting for attention, and leftover entities that can be "
+        "removed. Use it first when asked what is wrong, what needs attention "
+        "or 'wat is fout'. Answer with the few things that matter and what the "
+        "user can do about each."
+    )
+
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any]
+    ) -> JsonObjectType:
+        watchdog = _watchdog(hass)
+        status = watchdog.status()
+        sensor = hass.states.get(HEALTH_SENSOR)
+        faults: Any = (
+            sensor.attributes.get("faults", [])
+            if sensor is not None
+            else "the home health sensor is not set up"
+        )
+        repairs = [
+            {
+                "integration": issue.domain,
+                "issue": issue.translation_key or issue.issue_id,
+                "severity": str(issue.severity) if issue.severity else None,
+            }
+            for issue in ir.async_get(hass).issues.values()
+            if issue.active and issue.dismissed_version is None
+        ]
+        return {
+            "faults": faults,
+            "watchdog": [
+                {
+                    "name": issue.get("name"),
+                    "integration": issue.get("integration"),
+                    "down_since": issue.get("down_since"),
+                    "reloads": issue.get("attempts", 0),
+                    "waiting_because": issue.get("skipped"),
+                    "likely_cause": issue.get("likely_cause"),
+                    "unavailable": len(issue.get("entities", [])),
+                }
+                for issue in status["issues"]
+            ],
+            "repairs": repairs,
+            "leftover_entities": sum(
+                len(entity_ids) for entity_ids in status["leftover_entities"].values()
+            ),
+        }
 
 
 class SetWatchdogIgnoreTool(AdminTool):
@@ -2239,6 +2302,7 @@ class AlfredAdminAPI(llm.API):
             CheckTuyaLocalDevicesTool(),
             UpdateTuyaLocalDeviceTool(),
             AddTuyaLocalDeviceTool(),
+            GetHomeHealthTool(),
             GetWatchdogStatusTool(),
             GetWifiReportTool(),
             SetWatchdogIgnoreTool(),

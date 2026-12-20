@@ -13,7 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
 from .admin import async_register_admin_api
-from .const import DOMAIN, LOGGER
+from .const import CONF_NOTIFY_SERVICE, DOMAIN, LOGGER
 from .huckleberry import async_register_huckleberry_services
 from .tv import async_register_tv_service
 from .watchdog import async_start_watchdog
@@ -49,7 +49,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlfredConfigEntry) -> bo
 
     entry.runtime_data = client
     entry.async_on_unload(async_register_admin_api(hass, dict(entry.options)))
-    entry.async_on_unload(await async_start_watchdog(hass))
+    entry.async_on_unload(
+        await async_start_watchdog(hass, entry.options.get(CONF_NOTIFY_SERVICE))
+    )
     entry.async_on_unload(async_register_huckleberry_services(hass))
     entry.async_on_unload(async_register_tv_service(hass))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
