@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-18 (04:55)
+**Last updated:** 2026-12-21 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -59,6 +59,11 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   The toggle is on Main Dash under the Master Bedroom Lights tile.
   `mika_camera_ptz.yaml` (PR #31, merged 2026-12-12): ONVIF pan/tilt for the Jooan camera (`script.mika_camera_nudge`). The camera
   turned out to be static, so its dashboard buttons were removed. The package does nothing now and could be removed in a small PR.
+  `alfred_health.yaml` (PR #34, merged 2026-12-20): `sensor.alfred_open_faults` (every 5 min) lists what is broken. It skips bulbs whose
+  wall switch is off, devices marked "Off on purpose", and the travel baby monitor plug while away. It ignores TVs, phones and helpers.
+  Jacques's phone gets one alert per new fault with action buttons (reload, turn the feeding switch back on, off on purpose, snooze), a 07:30 digest, and a
+  "welcome home" digest. Away = only water, gas, power, Ring, garage, Wi-Fi and HA alert at once; night = only Mika's room, water and gas.
+  Master toggle `input_boolean.alfred_proactive_alerts` (on). Faults are remembered for 6 h after clearing, so the 2 AM restart doesn't re-announce them.
 - Contents: `configuration.yaml`, `blueprints/`, `esphome/` (empty), `www/community/` (HACS frontend
   cards: button-card, mushroom, template-entity-row, tv-card, flex-horseshoe, atomic-calendar-revive,
   HTML Jinja2 template card).
@@ -86,6 +91,10 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   #29 (0.16.0) watchdog re-pairs a bulb by itself when it stays offline 10 min with its switch on.
   #31 (0.17.0) `alfred.tv`: presses keys, types, or opens an app or link on an Android TV over the Android Debug Bridge
   integration, then returns a fresh screenshot and the on-screen text (HA's own screenshot only refreshes every few minutes).
+  #43 (0.20.0, 2026-12-20, installed `0334938` on 2026-12-21, loads at the 2 AM restart): the watchdog keeps open outages across a restart,
+  lists entities left behind by removed devices as `leftover_entities` (never reloaded), caps reloads at 6 per outage, and gives each outage a
+  likely cause. There's a new optional **Phone notifications** option (e.g. `notify.mobile_app_sm_s908e`; empty until set; night ones wait until
+  06:30). New admin tool `get_home_health` ("what's wrong?").
   0.19.0–0.19.4 (2026-12-05, pushed straight to the base branch, installed as `1a2459f`): Wi-Fi drop-out report from the TP-Link
   Deco mesh (`get_wifi_report`). It needs the **TP-Link Deco** Marketplace integration (installed, signed in with the Deco owner
   account; the Deco app needs a separate manager account because the owner login logs the app out). The report shows each Deco's
@@ -277,6 +286,7 @@ All automations point at Tuya Local entities (repointed 2026-10-18).
 | Light switches: seed remembered state with room defaults | `automation.light_switches_seed_remembered_state_with_room_defaults` | on | Config package; after a restart, fills `scene.last_on_*` with room defaults |
 | Daily Home Assistant restart (2 AM) | `automation.daily_home_assistant_restart_2_am` | on | The only planned HA restart, 02:00 daily (2026-12-17) |
 | Restart guard: reconnect devices after a restart | `automation.restart_guard_reconnect_devices_after_a_restart` | on | Reloads Tuya Local entries still unconnected 3 and 8 min after HA starts, then leaves a notification (`restart_guard`) listing any still offline at 10 min (2026-12-17) |
+| Alfred health alerts (7) | `automation.alfred_tell_jacques_about_a_new_fault`, `alfred_phone_buttons_for_faults`, `alfred_morning_fault_digest`, `alfred_clear_fixed_faults_from_the_phone`, `alfred_clear_snoozed_faults_at_midnight`, `alfred_clear_off_on_purpose_when_a_device_is_back`, `alfred_faults_that_waited_while_you_were_away` | on | Config package `alfred_health.yaml` (PR #34, section 2) |
 | Git pull: restart if stopped | `automation.git_pull_restart_if_stopped` | on | Starts the Git pull add-on again when it has been stopped 15 min (it exits when GitHub is unreachable; it was stopped 20 Nov 11:20 to 21 Nov 05:37). Also checks every 30 min (added 2026-11-21) |
 | Wi-Fi health: log Tuya dropouts | `automation.wi_fi_health_log_tuya_dropouts` | on | Logbook entry for every Tuya drop; feeds the "Tuya devices offline" sensor (added 2026-12-04) |
 | Wi-Fi health: wall switch stuck offline | `automation.wi_fi_health_wall_switch_stuck_offline` | on | Phone alert when a wall switch is offline 5 min (also checked 5 min after an HA restart); clears itself on reconnect (2026-12-04) |
@@ -359,6 +369,9 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 - `configuration.yaml` still references `samsungtv_tizen` (not installed) with placeholder host/MAC.
 - NAS password moved to `secrets.yaml` (config PR #2), but it is still in git history: change the NAS password.
 - Ring camera FFmpeg timeout / push client "Incorrect padding" errors.
+- Great Room gang 1 wall switch turned off (last change 20:56 on 2026-12-20; also off from about 22:59 on 2026-12-19), so its 22 bulbs are unpowered and show unavailable.
+  Turn it on at the wall, or use the health alert's "turn switch back on" button. Tuya Cloud devices (blinds motor, two cloud bulbs, Camera On/Off) offline since 2026-12-20 12:39.
+- Alfred Phone notifications option still empty (set it to `notify.mobile_app_sm_s908e` in Alfred's options if wanted).
 - Comfee study aircon not cooling (EL 0C, installer call-out); Samsung aircon IPs to reserve; Git pull auto_restart to switch off.
 - Main Bedroom (2026-12-07): after an HA restart at about 18:26 only DL 5 came back on; a switch press then saved that half-on room as
   "last on". Resolved 2026-12-10 with the Night / Day mode toggle (config PR #30, tested). Since then the wall switch also
@@ -374,6 +387,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-21: Alfred health checks (config PR #34) and Alfred 0.20.0 (PR #43, installed, loads at 2 AM); Great Room switch off with its bulbs unpowered.
 - 2026-12-18: Restart rule (only the 2 AM daily restart) with Restart guard automation; wall-switch retries now stop after a manual change; SmartThings deleted; Main Bedroom switch back online.
 - 2026-12-17: Samsung aircons moved from SmartThings (paid-only since 2026-12-15) to LocalThings; soundbar not possible; HA 2026.12.2; Comfee study aircon installed, not cooling (EL 0C).
 - 2026-12-12: Alfred 0.19.0–0.19.4 (Deco Wi-Fi report, 2026-12-05) added to the doc; it had been missed.
