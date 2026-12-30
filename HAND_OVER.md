@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-22 (04:55)
+**Last updated:** 2026-12-30 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -292,7 +292,7 @@ All automations point at Tuya Local entities (repointed 2026-10-18).
 | Wi-Fi health: wall switch stuck offline | `automation.wi_fi_health_wall_switch_stuck_offline` | on | Phone alert when a wall switch is offline 5 min (also checked 5 min after an HA restart); clears itself on reconnect (2026-12-04) |
 | Wi-Fi health: resync bulbs after a dropout | `automation.wi_fi_health_resync_bulbs_after_a_dropout` | on | Great Room and Main Bedroom bulbs that missed a command are set to match the room when they reconnect (2026-12-04) |
 | Irrigation: run zone schedules | `automation.irrigation_run_zone_schedules` | on | Config package; runs the Rain Bird zones (section 5) |
-| Irrigation: Christmas extra runs (temporary, 25-12-2026) | `automation.irrigation_christmas_extra_runs_temporary_25_12_2026` | on | UI automation from the garden project; temporary, can be deleted after 2026-12-25 (the heatwave one is gone) |
+| Irrigation: extra Sunday lawn cycle (temporary, 03/01/2027) | `automation.irrigation_extra_sunday_lawn_cycle_temporary_03_01_2027` | on | UI automation from the garden project; temporary, can be deleted after 2027-01-03 (the Christmas one is gone) |
 | Update available - ask to install | `automation.update_available_ask_to_install` | on | Phone notification with Install / Not now; backs up first |
 | Water Tank: store reading from probe | `automation.water_tank_store_reading_after_measuring_window` | on | Every 10 min copies the probe level (`sensor.outside_water_tank_water_level`) into `input_number.water_tank_level`; at 05:30, 07:30, 19:30 and 22:30 also fires `water_tank_level_stored` (drives the low-level alert and the water balance). Skips while the probe reports a fault (2026-11-20) |
 | Water Tank: low level alert with fill option | `automation.water_tank_low_level_alert_with_fill_option` | on | After each stored reading below 20%, asks on the JDK phone to fill; Yes runs Rain Bird "Municipal Tank Input" for 30 min |
@@ -319,6 +319,8 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 7. Open items
 
+- Config PR #35 (garden project, opened 2026-12-29): irrigation skips a zone when rain of the last 48 hours plus today's forecast reaches 2 mm
+  (adds Open-Meteo rain history, `sensor.irrigation_rain_fallen`). Waiting on Jacques to review and merge.
 - Gas: double echoes (about 650 mm instead of 325 mm) still happen; config PR #12 (merged 2026-11-17) halves impossible distances,
   so the gauge reads correctly (69%, about 13.1 kg on 2026-11-17; battery 94%). Optional: re-seat the sensor dead centre on a clean spot.
 - Gas sensor silent since 2026-11-20: its CR2032 went flat in 6 days (fitted 2026-11-14; the cell before also dropped fast), so
@@ -386,6 +388,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2026-12-30: Config PR #35 (irrigation counts fallen rain) open; Christmas irrigation automation removed, temporary Sunday lawn cycle (until 2027-01-03) added.
 - 2026-12-22: Great Room switch back on (03:25), bulbs back; garden project's temporary Christmas irrigation automation listed; heatwave one removed.
 - 2026-12-21: Alfred health checks (config PR #34) and Alfred 0.20.0 (PR #43, installed, loads at 2 AM); Great Room switch off with its bulbs unpowered.
 - 2026-12-18: Restart rule (only the 2 AM daily restart) with Restart guard automation; wall-switch retries now stop after a manual change; SmartThings deleted; Main Bedroom switch back online.
