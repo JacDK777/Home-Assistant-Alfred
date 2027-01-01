@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2026-12-30 (04:55)
+**Last updated:** 2027-01-01 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -207,6 +207,10 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   **Installed (model Alliance Comfee FCMI-09) but not cooling on 2026-12-16:** the compressor runs and the display shows what is most
   likely **EL 0C** (refrigerant leak). Jacques was told to leave it off and call the installer to check the service valves, flare
   joints, vacuum and charge. Unit warranty goes through Alliance/Comfee SA (livecomfee.co.za). The ESP32 isn't connected yet.
+  2026-12-31: the ESP32 board flashes but its Wi-Fi radio can't transmit ("Auth Expired" even next to the Deco, no fallback hotspot),
+  so it is faulty. Next: Jacques claims a dead-on-arrival swap from Micro Robotics (bought 2026-12-01) and/or buys the ESP32-S3
+  external-antenna board (about R259; config then needs the S3 change). The soldered level converter and USB plug move across;
+  the swapped TX/RX pin order is still untested.
 - **TCL TVs (3)** via Chromecast/DLNA: Living Room TCL TV at 192.168.68.101, Bedroom TV at 192.168.68.167. Cast can turn
   them off but not on (they drop off Wi-Fi in standby). **Android TV Remote** integration is now added for both
   (`remote.living_room_tcl_tv` / `media_player.living_room_tcl_tv_2`, `remote.bedroom_tv` / `media_player.bedroom_tv`).
@@ -388,6 +392,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2027-01-01: Study aircon ESP32 board found faulty (radio can't transmit); replacement or swap pending.
 - 2026-12-30: Config PR #35 (irrigation counts fallen rain) open; Christmas irrigation automation removed, temporary Sunday lawn cycle (until 2027-01-03) added.
 - 2026-12-22: Great Room switch back on (03:25), bulbs back; garden project's temporary Christmas irrigation automation listed; heatwave one removed.
 - 2026-12-21: Alfred health checks (config PR #34) and Alfred 0.20.0 (PR #43, installed, loads at 2 AM); Great Room switch off with its bulbs unpowered.
