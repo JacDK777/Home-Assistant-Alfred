@@ -91,6 +91,9 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   account; the Deco app needs a separate manager account because the owner login logs the app out). The report shows each Deco's
   status, backhaul and signal, groups devices that dropped together, leaves out HA restarts (10-min window), reads the Deco's system
   log, and names lwip0/wlan0 clients after the Tuya Local device at that IP.
+  0.21.0 (2027-01-01): `get_deco_settings` reads Deco pages (path/form, read operation only, secrets hidden) on the TP-Link
+  Deco integration's session and lists the pages the firmware refuses; `reboot_deco` reboots one Deco by name (confirm first).
+  The S7 on firmware 1.6.3 refuses the system log. Its local web page (https://192.168.68.1) has a self-signed certificate.
   #36 (0.18.2, 2026-11-22) the watchdog follows an Android Debug Bridge TV to its new IP address.
   #33 (0.18.1, 2026-11-18) closes a Tuya Local setup left open for the device before adding it.
   #32 (0.18.0, 2026-11-16) `add_tuya_local_device`: adds a Smart Life device to Tuya Local by itself (key from the Tuya cloud

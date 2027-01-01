@@ -2056,6 +2056,51 @@ class GetWifiReportTool(AdminTool):
         return await async_wifi_report(hass, args["hours"], args["include_system_log"])
 
 
+class GetDecoSettingsTool(AdminTool):
+    """Read settings pages from the TP-Link Deco mesh."""
+
+    name = "get_deco_settings"
+    description = (
+        "Read settings straight from the TP-Link Deco mesh, through the TP-Link "
+        "Deco integration's login: each Deco's role, backhaul and signal, the "
+        "Wi-Fi networks per band, CPU and memory, internet (WAN) settings, "
+        "transmit power, channels and firmware, as far as this Deco model and "
+        "firmware allow. Pages the firmware refuses are listed under 'refused'. "
+        "Optionally pass pages as path/form (like wireless/wlan) to read others. "
+        "Read only: it never changes anything, and passwords are hidden."
+    )
+    parameters = vol.Schema(
+        {vol.Optional("pages"): vol.All(cv.ensure_list, [cv.string])}
+    )
+
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any]
+    ) -> JsonObjectType:
+        from .deco import async_read_deco_settings
+
+        return await async_read_deco_settings(hass, args.get("pages"))
+
+
+class RebootDecoTool(AdminTool):
+    """Reboot one TP-Link Deco node."""
+
+    name = "reboot_deco"
+    description = (
+        "Reboot one TP-Link Deco node by its name (for example 'Garage Deco'). "
+        "Its Wi-Fi is down for about 2 to 3 minutes; rebooting the main Deco "
+        "takes the whole house offline, Home Assistant's own connections "
+        "included. Only call after the user has confirmed this Deco, now."
+    )
+    parameters = vol.Schema({vol.Required("name"): cv.string})
+
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any]
+    ) -> JsonObjectType:
+        from .deco import async_reboot_deco
+
+        return await async_reboot_deco(hass, args["name"])
+
+
 def _cloud_managers(hass: HomeAssistant) -> list[Any]:
     """Device managers of the loaded Tuya cloud (Smart Life) integrations."""
     return [
@@ -2305,6 +2350,8 @@ class AlfredAdminAPI(llm.API):
             GetHomeHealthTool(),
             GetWatchdogStatusTool(),
             GetWifiReportTool(),
+            GetDecoSettingsTool(),
+            RebootDecoTool(),
             SetWatchdogIgnoreTool(),
             SetWatchdogFeedTool(),
             TuyaCloudDeviceTool(),
