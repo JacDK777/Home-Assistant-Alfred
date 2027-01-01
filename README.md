@@ -110,6 +110,9 @@ Assistant**, also select **Alfred admin**. Alfred can then:
   night?"). This needs the [TP-Link Deco](https://github.com/amosyuen/ha-tplink-deco)
   integration from the Marketplace, signed in with the Deco **owner** account (give the
   Deco app a separate manager account, because the owner login logs the app out).
+- read the Deco's own settings (backhaul, Wi-Fi networks, channels, firmware, as far
+  as the firmware allows; read only, passwords hidden) and reboot one Deco after you
+  confirm ("Restart the Garage Deco")
   Alfred then sees each Deco's status, backhaul and signal, groups devices that dropped
   off together, tells real drops apart from Home Assistant restarting, and reads the
   relevant lines of the Deco's own system log. The log copy is deleted after reading.
