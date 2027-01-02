@@ -4,7 +4,7 @@ Everything someone (a person or Claude) needs to pick up managing this Home Assi
 The same file lives in both GitHub repositories and in the Claude project's shared files at
 `handover/HAND_OVER.md`. A daily scheduled task refreshes it when something has changed.
 
-**Last updated:** 2027-01-01 (04:55)
+**Last updated:** 2027-01-02 (04:55)
 
 > **Passwords and tokens are not in this file.** They are kept only in the Claude project's
 > shared files at `handover/credentials.md`, which is never committed to git. This file only
@@ -95,6 +95,8 @@ The same file lives in both GitHub repositories and in the Claude project's shar
   lists entities left behind by removed devices as `leftover_entities` (never reloaded), caps reloads at 6 per outage, and gives each outage a
   likely cause. There's a new optional **Phone notifications** option (e.g. `notify.mobile_app_sm_s908e`; empty until set; night ones wait until
   06:30). New admin tool `get_home_health` ("what's wrong?").
+  #44 (0.21.0, merged 2027-01-01, installed `6ff2086`, loads at the 2 AM restart): admin tools `get_deco_settings` (reads the
+  Deco's settings pages) and `reboot_deco` (restarts one Deco).
   0.19.0–0.19.4 (2026-12-05, pushed straight to the base branch, installed as `1a2459f`): Wi-Fi drop-out report from the TP-Link
   Deco mesh (`get_wifi_report`). It needs the **TP-Link Deco** Marketplace integration (installed, signed in with the Deco owner
   account; the Deco app needs a separate manager account because the owner login logs the app out). The report shows each Deco's
@@ -349,6 +351,11 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
   Jacques closed that thread on 2026-12-11 with these still open. Same day at 18:30 the **Main Bedroom wall switch's Wi-Fi froze**
   (offline in Smart Life too). A press at 20:49 cut power to DL 1–5, and HA couldn't turn it back on. Fix: press the switch once
   (its button works without Wi-Fi) or turn that breaker off for 10 s. It froze again at 22:47 on 2026-12-16 and was back online by 03:36 on 2026-12-18.
+  2027-01-01 ("Find why Wi-Fi keeps dropping" thread): the Deco app rates the **Garage Deco's** link Weak. It joins the Living Room Deco
+  wirelessly on both bands, no cable, and carries 13 devices (Rain Bird, water tank, garage door, EyeGas, Downstairs switch).
+  Fast Roaming and Beamforming are off. The Deco web page has no channel or Wi-Fi settings; those are only in the app (Jacques
+  uses a manager login there, so it doesn't clash with HA's owner login). Fix: a network cable between the two Decos, or move the
+  Garage Deco closer. An app interference scan was offered and is waiting on Jacques.
 - Still offline on 2026-11-22: Ginny (re-dock or power cycle), baby camera and its Camera On/Off plug, Ring (may need signing in again),
   Tuya cloud devices (blinds motor, two cloud bulbs, temperature/humidity sensor; Tuya cloud failing, probably error 1108 below).
 - Braai Room DL 2 was deleted by accident with Water Tenk 1 on 2026-11-22 and re-added with its old name and group. Braai Room DL 1 has no bulb.
@@ -392,6 +399,7 @@ and **TV Light follows Living Room TV** (`automation.tv_light_follows_living_roo
 
 ## 8. Change log
 
+- 2027-01-02: Alfred 0.21.0 (PR #44: read Deco settings, reboot a Deco; installed, loads at 2 AM); Wi-Fi drops traced to the Garage Deco's weak wireless link.
 - 2027-01-01: Study aircon ESP32 board found faulty (radio can't transmit); replacement or swap pending.
 - 2026-12-30: Config PR #35 (irrigation counts fallen rain) open; Christmas irrigation automation removed, temporary Sunday lawn cycle (until 2027-01-03) added.
 - 2026-12-22: Great Room switch back on (03:25), bulbs back; garden project's temporary Christmas irrigation automation listed; heatwave one removed.
